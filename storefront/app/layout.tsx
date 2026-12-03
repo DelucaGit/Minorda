@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Chivo, Space_Grotesk } from "next/font/google";
 
 import { PreviewShopProvider } from "@/app/components/preview-shop";
+import { ShopChrome } from "@/app/components/shop-chrome";
 import { SiteFooter } from "@/app/components/site-footer";
 import { SiteHeader } from "@/app/components/site-header";
 import "./globals.css";
@@ -31,9 +32,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full bg-white font-sans text-[#111111]">
         <PreviewShopProvider>
-          <SiteHeader />
+          <ShopChrome>
+            <SiteHeader />
+          </ShopChrome>
           {children}
-          <SiteFooter />
+          <ShopChrome>
+            <SiteFooter />
+          </ShopChrome>
         </PreviewShopProvider>
       </body>
     </html>

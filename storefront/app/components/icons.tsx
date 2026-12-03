@@ -41,7 +41,7 @@ export function IconHeart({ className, filled = false }: IconProps & { filled?: 
 }
 
 export function IconChevron({ className, direction }: IconProps & { direction: "left" | "right" }) {
-  const points = direction === "left" ? "14 6 L8 12 L14 18" : "10 6 L16 12 L10 18";
+  const points = direction === "left" ? "M14 6 L8 12 L14 18" : "M10 6 L16 12 L10 18";
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
       <path d={points} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

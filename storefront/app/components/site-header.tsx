@@ -1,32 +1,28 @@
 import Link from "next/link";
 
+import { HeaderShell } from "@/app/components/header-shell";
 import { HeaderTools } from "@/app/components/header-tools";
 import { IconPerson, IconSearch } from "@/app/components/icons";
 import { usesShopifyCatalog } from "@/app/lib/catalog";
 import { shopNav } from "@/app/lib/catalog-nav";
-import { brandLogo } from "@/app/lib/home-design";
 
 export function SiteHeader() {
   return (
-    <div className="sticky top-0 z-40 bg-white">
-      <aside className="border-b border-[#e5e5e5] bg-[#f5f5f5] text-[12px]">
+    <HeaderShell>
+      <aside className="border-b border-[#e5e5e5] bg-[#f5f5f5] text-[12px] group-data-[transparent]:border-transparent group-data-[transparent]:bg-transparent">
         <div className="mx-auto flex h-9 max-w-[1440px] items-center justify-between px-6">
           <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-1.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={brandLogo.src} alt="" className="h-3.5 w-auto" />
-              <span className="font-display text-[11px] font-bold tracking-tight text-[#0047ff] uppercase">
-                Pro Combat
-              </span>
-            </Link>
-            <span className="text-slate-300">|</span>
-            <span className="hidden text-[#707072] sm:inline">
-              Fri frakt på beställningar över 990 kr · Officiellt certifierade tävlingskläder
+            <span className="font-display text-[11px] font-bold tracking-tight uppercase">
+              Black Friday
+            </span>
+            <span className="text-[#d4d4d4] group-data-[transparent]:text-white/40">|</span>
+            <span className="text-[#707072] group-data-[transparent]:text-white/80">
+              Just nu 30 % på alla produkter
             </span>
           </div>
-          <div className="flex items-center gap-4 text-[#111111]">
+          <div className="flex items-center gap-4">
             <span>{usesShopifyCatalog() ? "USD ($)" : "SEK"}</span>
-            <span className="text-slate-300">|</span>
+            <span className="text-[#d4d4d4] group-data-[transparent]:text-white/40">|</span>
             <a className="hover:text-[#707072]" href="mailto:ops@minorda.com">
               Hjälp
             </a>
@@ -34,33 +30,31 @@ export function SiteHeader() {
         </div>
       </aside>
 
-      <header className="border-b border-transparent bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-2" aria-label="Minorda hem">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={brandLogo.src} alt="" className="h-7 w-auto" />
+      <header className="border-b border-[#e5e5e5] group-data-[transparent]:border-transparent">
+        <div className="mx-auto grid h-16 max-w-[1440px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-6 px-6">
+          <Link
+            href="/"
+            className="col-start-2 flex items-center gap-2"
+            aria-label="Minorda hem"
+          >
+            <span
+              aria-hidden="true"
+              className="h-5 w-[34px] bg-current [mask:url(/minorda-mark.png)_center/contain_no-repeat]"
+            />
             <span className="font-display text-xl font-bold tracking-tighter uppercase">
               Minorda
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-7 text-[15px] font-semibold lg:flex">
-            {shopNav.map((item) => (
-              <Link key={item.label} href={item.href} className="hover:text-[#0047ff]">
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-2">
+          <div className="col-start-3 flex items-center justify-end gap-2">
             <form action="/search" className="hidden items-center sm:flex">
-              <label className="flex items-center rounded-full bg-[#f5f5f5] px-3.5 py-1.5">
-                <IconSearch className="mr-2 h-5 w-5 text-[#707072]" />
+              <label className="flex items-center rounded-full bg-[#f5f5f5] px-3.5 py-1.5 group-data-[transparent]:bg-white/15 group-data-[transparent]:backdrop-blur-md">
+                <IconSearch className="mr-2 h-5 w-5 text-[#707072] group-data-[transparent]:text-white/80" />
                 <input
                   name="q"
                   type="search"
                   placeholder="Sök utrustning..."
-                  className="w-28 bg-transparent text-[14px] outline-none placeholder:text-[#707072] lg:w-40"
+                  className="w-28 bg-transparent text-[14px] outline-none placeholder:text-[#707072] lg:w-40 group-data-[transparent]:placeholder:text-white/80"
                 />
               </label>
             </form>
@@ -70,19 +64,18 @@ export function SiteHeader() {
             </span>
           </div>
         </div>
+        <nav className="hidden h-11 items-center justify-center gap-8 text-[14px] font-semibold lg:flex">
+          {shopNav.map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              className="whitespace-nowrap underline-offset-4 hover:underline"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
       </header>
-
-      <div className="border-b border-[#e5e5e5] bg-[#f5f5f5] py-2 text-center text-[13px] font-semibold">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-2 px-4">
-          <span className="rounded bg-[#c1f100] px-1.5 py-0.5 text-[10px] font-extrabold uppercase">
-            Drop 04
-          </span>
-          <span>PROGRESS ISN&apos;T LINEAR · RISE IS NEVER FLAT — Fri retur inom 30 dagar</span>
-          <Link href="/#senaste" className="font-bold underline hover:text-[#0047ff]">
-            Shoppa nu
-          </Link>
-        </div>
-      </div>
-    </div>
+    </HeaderShell>
   );
 }

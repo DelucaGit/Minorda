@@ -2,9 +2,7 @@
 // A handle is either a product group, a drop, or a category.
 
 export const shopNav = [
-  { href: "/#senaste", label: "Nyheter" },
   { href: "/collections/kamp-och-brottning", label: "Kamp och brottning" },
-  { href: "/collections/herr", label: "Herr" },
   { href: "/collections/traning", label: "Träning" },
   { href: "/collections/utrustning", label: "Utrustning och tillbehör" },
   { href: "/collections", label: "Kollektioner" },

@@ -2,8 +2,7 @@
 // The home page reuses these pictures on the mock wrestling list.
 // In production the product row comes from Shopify instead.
 
-const logo =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuA_l1JHSomEDOkQfTh9morwzOpxiXiG3v6Qq2Yd0bAXI9RUmxUEnLEjcozRjrp2rSvRHeTbYb1ovMK-ewywmdb2ZnsW-66lk5Da2V8iL8M0ALtvrkuQn_qKACkbiz30nE9lTerngcQ49a2T1v7LOfXa9x-m_5bFHv8_1ZhxJz0vCzexv1qSpxMVrBJX81Xo7mQenrMcf6yU1FINpVcZkkUyo4yAiTlp0GwfZrYdbChLCGcayIMMf_uewA";
+const logo = "/minorda-logo.png";
 
 export const brandLogo = {
   src: logo,
@@ -11,8 +10,8 @@ export const brandLogo = {
 };
 
 export const heroImage = {
-  src: "https://lh3.googleusercontent.com/aida-public/AB6AXuAWDjaq2L4lfzjjYKjq7lhLSMlRofrbuggwMbVrXDaV_92u6MDHZcnQDkpmuXfP4cExrWYfFX__BVPsgXTuXkS5uOpFuyanytDsS4QnyLnTuab4r3hjuqzDLnFG1ZRu7GIj36rPfcImk0tk2fa56hb4OqRQdfiVYnKcAvrz790-LKc0IkT8ZphhkyZxs8Wpc2WgZ3o8pJ7vEc5kYSwvpQyvCiXuMFHH7dpeUUcn5Y5osvCFgD6S4C3CWQ",
-  alt: "Minorda-atlet i träningskläder",
+  src: "/hero.jpg",
+  alt: "Atlet i Minorda-tröja som greppar en skivstång",
 };
 
 export const spotlightCards = [
@@ -71,6 +70,12 @@ export const categoryTiles = [
     label: "Mattskor och tillbehör",
     image:
       "https://lh3.googleusercontent.com/aida-public/AB6AXuDEVKSO1EHHphVm3DFtEo5sd_aUgPwpCwLOFcIwtju0a5qaGaR5Ac5sV5nuBdbGg2eMauv-hIHfVfQe5HHqJZrox35bPZiNUOkdfIlp9dDo9sAOaAk_UBDYoSkmQxTkMRml6Fokxd3C9qer0GeUKjd4EIGTddP1DEIqioqEE3RjDLISzQYL54c9GiTEHT9L6m135UddVZHHuttAoofF5_8gWk5JVPmUjWLbvt9SldRx",
+  },
+  {
+    href: "/collections/traningstrojor",
+    label: "Träningströjor och t-shirts",
+    image:
+      "https://lh3.googleusercontent.com/aida-public/AB6AXuAWDjaq2L4lfzjjYKjq7lhLSMlRofrbuggwMbVrXDaV_92u6MDHZcnQDkpmuXfP4cExrWYfFX__BVPsgXTuXkS5uOpFuyanytDsS4QnyLnTuab4r3hjuqzDLnFG1ZRu7GIj36rPfcImk0tk2fa56hb4OqRQdfiVYnKcAvrz790-LKc0IkT8ZphhkyZxs8Wpc2WgZ3o8pJ7vEc5kYSwvpQyvCiXuMFHH7dpeUUcn5Y5osvCFgD6S4C3CWQ",
   },
 ];
 
