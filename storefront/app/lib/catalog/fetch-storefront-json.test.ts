@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fetchStorefrontJson, STOREFRONT_TIMEOUT_MS } from "@/app/lib/catalog/shopify-source";
+import {
+  fetchStorefrontJson,
+  PRIVATE_TOKEN_HEADER,
+  STOREFRONT_TIMEOUT_MS,
+} from "@/app/lib/catalog/shopify-source";
 
 const ENDPOINT = "https://example.test/api/graphql.json";
 const SHORT_TIMEOUT_MS = 20;
@@ -75,5 +79,22 @@ describe("fetchStorefrontJson", () => {
       query: "{ shop { name } }",
       variables: { first: 1 },
     });
+  });
+
+  it("sendsThePrivateTokenHeaderWhenATokenIsGiven", async () => {
+    const calls = stubFetch(okJson);
+
+    await fetchStorefrontJson(ENDPOINT, { query: "{ shop { name } }" }, { privateToken: "test-token" });
+    expect(calls[0].headers).toEqual({
+      "content-type": "application/json",
+      [PRIVATE_TOKEN_HEADER]: "test-token",
+    });
+  });
+
+  it("sendsNoTokenHeaderWithoutAToken", async () => {
+    const calls = stubFetch(okJson);
+
+    await fetchStorefrontJson(ENDPOINT, { query: "{ shop { name } }" });
+    expect(calls[0].headers).toEqual({ "content-type": "application/json" });
   });
 });

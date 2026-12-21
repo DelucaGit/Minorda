@@ -4,6 +4,7 @@ export type StoreEnvironment = Readonly<Record<string, string | undefined>>;
 
 export const STORE_SOURCE_VARIABLE = "STORE_SOURCE";
 export const STOREFRONT_ENDPOINT_VARIABLE = "SHOPIFY_STOREFRONT_ENDPOINT";
+export const STOREFRONT_PRIVATE_TOKEN_VARIABLE = "SHOPIFY_STOREFRONT_PRIVATE_TOKEN";
 
 export class StorefrontEndpointError extends Error {
   constructor(message: string) {
@@ -44,4 +45,10 @@ export function storefrontEndpoint(
     );
   }
   return configured;
+}
+
+export function storefrontPrivateToken(
+  environment: StoreEnvironment = process.env,
+): string | null {
+  return environment[STOREFRONT_PRIVATE_TOKEN_VARIABLE]?.trim() || null;
 }

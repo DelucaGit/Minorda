@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createShopifySource,
   FEATURED_COLLECTION_HANDLE,
+  STOREFRONT_COUNTRY_CODE,
   type GraphQLRequest,
 } from "@/app/lib/catalog/shopify-source";
 
@@ -258,9 +259,51 @@ describe("shopify catalog source", () => {
     ]);
   });
 
-  it("currencyCodeDefaultsToUsdAndCanBeConfigured", () => {
+  it("currencyCodeDefaultsToSekAndCanBeConfigured", () => {
     const { fetchJson } = fakeFetch(() => ({ data: {} }));
-    expect(createShopifySource({ endpoint: ENDPOINT, fetchJson }).currencyCode).toBe("USD");
-    expect(createShopifySource({ endpoint: ENDPOINT, fetchJson, currencyCode: "SEK" }).currencyCode).toBe("SEK");
+    expect(createShopifySource({ endpoint: ENDPOINT, fetchJson }).currencyCode).toBe("SEK");
+    expect(createShopifySource({ endpoint: ENDPOINT, fetchJson, currencyCode: "EUR" }).currencyCode).toBe("EUR");
+  });
+
+  it("variantsByIdDropsMalformedIdsBeforeAskingShopify", async () => {
+    const { fetchJson, requests } = fakeFetch(() => ({ data: { nodes: [] } }));
+    const source = createShopifySource({ endpoint: ENDPOINT, fetchJson });
+
+    await source.variantsById([
+      "gid://shopify/ProductVariant/12",
+      "gid://shopify/Product/1",
+      "gid://shopify/ProductVariant/12abc",
+      "gid://shopify/ProductVariant/",
+      "12",
+      "gid://shopify/ProductVariant/13\n",
+    ]);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].variables).toEqual({ ids: ["gid://shopify/ProductVariant/12"] });
+  });
+
+  it("variantsByIdSkipsTheRequestWhenNoIdIsWellFormed", async () => {
+    const { fetchJson, requests } = fakeFetch(() => ({ data: {} }));
+    const source = createShopifySource({ endpoint: ENDPOINT, fetchJson });
+
+    expect(await source.variantsById(["not-an-id", "gid://shopify/ProductVariant/x"])).toEqual([]);
+    expect(requests).toHaveLength(0);
+  });
+
+  it("everyQueryAsksForSwedishPricesAndAvailability", async () => {
+    const { fetchJson, requests } = fakeFetch(() => ({ data: {} }));
+    const source = createShopifySource({ endpoint: ENDPOINT, fetchJson });
+
+    await source.allProducts();
+    await source.collectionProducts("tops");
+    await source.productByHandle("hoodie");
+    await source.productsByHandles(["hoodie"]);
+    await source.searchProducts("hoodie");
+    await source.variantsById(["gid://shopify/ProductVariant/11"]);
+
+    expect(requests).toHaveLength(6);
+    for (const request of requests) {
+      expect(request.query).toContain(`@inContext(country: ${STOREFRONT_COUNTRY_CODE})`);
+    }
+    expect(STOREFRONT_COUNTRY_CODE).toBe("SE");
   });
 });
