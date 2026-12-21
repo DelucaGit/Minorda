@@ -1,6 +1,18 @@
 import type { NextConfig } from "next";
+import { securityHeaders } from "./security-headers";
+
+const isDevelopment = process.env.NODE_ENV === "development";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: securityHeaders(isDevelopment),
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
