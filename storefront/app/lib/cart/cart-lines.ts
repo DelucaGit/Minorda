@@ -6,6 +6,10 @@ export type CartAction =
   | { type: "remove"; variantId: string }
   | { type: "clear" };
 
+export const MAX_CART_LINES = 100;
+export const MAX_LINE_QUANTITY = 99;
+export const MAX_VARIANT_ID_LENGTH = 200;
+
 export function applyCartAction(lines: CartLine[], action: CartAction): CartLine[] {
   switch (action.type) {
     case "add":
@@ -30,28 +34,44 @@ function setQuantity(lines: CartLine[], variantId: string, quantity: number): Ca
   if (!Number.isFinite(wholeQuantity) || wholeQuantity <= 0) {
     return lines.filter((line) => line.variantId !== variantId);
   }
+  const cappedQuantity = capQuantity(wholeQuantity);
   return lines.map((line) =>
-    line.variantId === variantId ? { ...line, quantity: wholeQuantity } : line,
+    line.variantId === variantId ? { ...line, quantity: cappedQuantity } : line,
   );
+}
+
+function capQuantity(quantity: number): number {
+  return Math.min(quantity, MAX_LINE_QUANTITY);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function isValidVariantId(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= MAX_VARIANT_ID_LENGTH;
+}
+
+function isPositiveWholeNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
 function toCartLine(value: unknown): CartLine | null {
   if (!isRecord(value)) return null;
   const { variantId, quantity } = value;
-  if (typeof variantId !== "string" || variantId.length === 0) return null;
-  if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity <= 0) return null;
-  return { variantId, quantity };
+  if (!isValidVariantId(variantId)) return null;
+  if (!isPositiveWholeNumber(quantity)) return null;
+  return { variantId, quantity: capQuantity(quantity) };
 }
 
 export function parseStoredLines(value: unknown): CartLine[] {
   if (!Array.isArray(value)) return [];
-  return value.reduce<CartLine[]>((lines, item) => {
+  const quantityByVariant = new Map<string, number>();
+  for (const item of value) {
     const line = toCartLine(item);
-    if (!line) return lines;
-    return applyCartAction(lines, { type: "add", ...line });
-  }, []);
+    if (!line) continue;
+    const previousQuantity = quantityByVariant.get(line.variantId) ?? 0;
+    quantityByVariant.set(line.variantId, capQuantity(previousQuantity + line.quantity));
+  }
+  return Array.from(quantityByVariant, ([variantId, quantity]) => ({ variantId, quantity }));
 }
