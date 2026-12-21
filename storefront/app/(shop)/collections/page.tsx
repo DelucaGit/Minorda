@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 
 import { CatalogMenu } from "@/app/components/catalog-menu";
+import { CatalogUnavailable } from "@/app/components/catalog-unavailable";
 import { ProductGrid } from "@/app/components/product-grid";
 import { catalog } from "@/app/lib/catalog";
+import { loadFromCatalog } from "@/app/lib/load-from-catalog";
 
 export const metadata = {
   title: "Handla · Minorda",
@@ -19,12 +21,8 @@ export default function CollectionsPage() {
 }
 
 async function CollectionGrid() {
-  const result = await catalog().allProducts().then(
-    (products) => ({ ok: true as const, products }),
-    (error: unknown) => ({
-      ok: false as const,
-      message: error instanceof Error ? error.message : String(error),
-    }),
+  const result = await loadFromCatalog("all products", () =>
+    catalog().allProducts(),
   );
 
   return (
@@ -33,13 +31,13 @@ async function CollectionGrid() {
         Alla produkter
       </h1>
       <p className="mt-3 max-w-2xl text-[#707072]">
-        {result.ok ? `${result.products.length} produkter.` : "Listan gick inte att läsa."}
+        {result.ok ? `${result.value.length} produkter.` : "Listan gick inte att läsa."}
       </p>
       <CatalogMenu />
       {!result.ok ? (
-        <p className="mt-8">Katalogen gick inte att läsa: {result.message}</p>
+        <CatalogUnavailable className="mt-8" />
       ) : (
-        <ProductGrid products={result.products} />
+        <ProductGrid products={result.value} />
       )}
     </main>
   );

@@ -68,3 +68,59 @@ describe("favorites store", () => {
     expect(store.getSnapshot()).toEqual(["c"]);
   });
 });
+
+function blockedStorage(): FavoritesStorage {
+  const block = () => {
+    throw new DOMException("The operation is insecure.", "SecurityError");
+  };
+  return { getItem: block, setItem: block, removeItem: block };
+}
+
+function fullStorage(initial: Record<string, string> = {}): FavoritesStorage & { items: Map<string, string> } {
+  const storage = memoryStorage(initial);
+  return {
+    ...storage,
+    setItem: () => {
+      throw new DOMException("Quota exceeded", "QuotaExceededError");
+    },
+  };
+}
+
+describe("favorites store with unavailable storage", () => {
+  it("aStorageGetterThatThrowsGivesNoFavorites", () => {
+    const store = createFavoritesStore(() => {
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    });
+    expect(store.getSnapshot()).toEqual([]);
+  });
+
+  it("blockedStorageGivesNoFavorites", () => {
+    const store = createFavoritesStore(blockedStorage);
+    expect(store.getSnapshot()).toEqual([]);
+  });
+
+  it("togglingWithBlockedStorageFailsQuietly", () => {
+    const store = createFavoritesStore(blockedStorage);
+    expect(() => store.toggle("a")).not.toThrow();
+    expect(store.getSnapshot()).toEqual([]);
+  });
+
+  it("migratingWithBlockedStorageFailsQuietly", () => {
+    const store = createFavoritesStore(blockedStorage);
+    expect(() => store.migrateLegacyFavorites()).not.toThrow();
+  });
+
+  it("aFullStorageKeepsTheSavedFavorites", () => {
+    const storage = fullStorage({ [FAVORITES_STORAGE_KEY]: '["a"]' });
+    const store = createFavoritesStore(() => storage);
+    expect(() => store.toggle("b")).not.toThrow();
+    expect(store.getSnapshot()).toEqual(["a"]);
+  });
+
+  it("aFailedMigrationKeepsTheOldFavorites", () => {
+    const storage = fullStorage({ [LEGACY_FAVORITES_STORAGE_KEY]: '["a"]' });
+    const store = createFavoritesStore(() => storage);
+    store.migrateLegacyFavorites();
+    expect(storage.items.has(LEGACY_FAVORITES_STORAGE_KEY)).toBe(true);
+  });
+});
