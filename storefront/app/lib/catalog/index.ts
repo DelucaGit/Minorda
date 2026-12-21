@@ -4,7 +4,7 @@ import {
   createShopifySource,
   fetchStorefrontJson,
 } from "@/app/lib/catalog/shopify-source";
-import { storeSource } from "@/app/lib/store-source";
+import { storeSource, storefrontEndpoint } from "@/app/lib/store-source";
 
 export type { CatalogSource } from "@/app/lib/catalog/catalog-source";
 export type {
@@ -17,15 +17,12 @@ export type {
 } from "@/app/lib/catalog/product";
 export { formatMoney } from "@/app/lib/catalog/money";
 
-const STOREFRONT_ENDPOINT =
-  "https://apparel-athleisure.mock.shop/api/2026-10/graphql.json";
-
 let chosenSource: CatalogSource | null = null;
 
 function createSource(): CatalogSource {
   if (storeSource() === "shopify") {
     return createShopifySource({
-      endpoint: STOREFRONT_ENDPOINT,
+      endpoint: storefrontEndpoint(),
       fetchJson: fetchStorefrontJson,
     });
   }
