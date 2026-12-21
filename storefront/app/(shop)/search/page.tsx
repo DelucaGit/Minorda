@@ -1,7 +1,14 @@
 import { Suspense } from "react";
 
+import { CatalogUnavailable } from "@/app/components/catalog-unavailable";
 import { ProductGrid } from "@/app/components/product-grid";
 import { catalog } from "@/app/lib/catalog";
+import { loadFromCatalog } from "@/app/lib/load-from-catalog";
+import {
+  MAX_SEARCH_QUERY_LENGTH,
+  normalizeSearchQuery,
+  type SearchParamValue,
+} from "@/app/lib/search-query";
 
 export const metadata = {
   title: "Sök · Minorda",
@@ -10,7 +17,7 @@ export const metadata = {
 export default function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: SearchParamValue }>;
 }) {
   return (
     <Suspense
@@ -24,10 +31,10 @@ export default function SearchPage({
 async function SearchResults({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: SearchParamValue }>;
 }) {
   const { q } = await searchParams;
-  const query = q?.trim() ?? "";
+  const query = normalizeSearchQuery(q);
 
   if (!query) {
     return (
@@ -37,6 +44,7 @@ async function SearchResults({
         <form action="/search" className="mt-6">
           <input
             name="q"
+            maxLength={MAX_SEARCH_QUERY_LENGTH}
             type="search"
             placeholder="Sök utrustning..."
             className="w-full border border-[#111] px-4 py-3"
@@ -46,12 +54,8 @@ async function SearchResults({
     );
   }
 
-  const result = await catalog().searchProducts(query).then(
-    (products) => ({ ok: true as const, products }),
-    (error: unknown) => ({
-      ok: false as const,
-      message: error instanceof Error ? error.message : String(error),
-    }),
+  const result = await loadFromCatalog("product search", () =>
+    catalog().searchProducts(query),
   );
 
   return (
@@ -61,11 +65,11 @@ async function SearchResults({
       </h1>
       <p className="mt-3 text-[#707072]">Visar träffar för “{query}”.</p>
       {!result.ok ? (
-        <p className="mt-8">Sökningen gick inte att läsa: {result.message}</p>
-      ) : result.products.length === 0 ? (
+        <CatalogUnavailable className="mt-8" />
+      ) : result.value.length === 0 ? (
         <p className="mt-8">Inga produkter matchade sökningen.</p>
       ) : (
-        <ProductGrid products={result.products} />
+        <ProductGrid products={result.value} />
       )}
     </main>
   );

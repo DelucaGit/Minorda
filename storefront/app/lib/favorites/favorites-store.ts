@@ -16,6 +16,32 @@ function parseRaw(raw: string | null): readonly string[] {
   }
 }
 
+function readItem(getStorage: () => FavoritesStorage, key: string): string | null {
+  try {
+    return getStorage().getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeItem(getStorage: () => FavoritesStorage, key: string, value: string): boolean {
+  try {
+    getStorage().setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function removeItem(getStorage: () => FavoritesStorage, key: string): boolean {
+  try {
+    getStorage().removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function createFavoritesStore(getStorage: () => FavoritesStorage) {
   const listeners = new Set<() => void>();
   let cachedRaw: string | null = null;
@@ -26,7 +52,7 @@ export function createFavoritesStore(getStorage: () => FavoritesStorage) {
   }
 
   function getSnapshot(): readonly string[] {
-    const raw = getStorage().getItem(FAVORITES_STORAGE_KEY);
+    const raw = readItem(getStorage, FAVORITES_STORAGE_KEY);
     if (raw !== cachedRaw) {
       cachedRaw = raw;
       cachedHandles = parseRaw(raw);
@@ -35,18 +61,19 @@ export function createFavoritesStore(getStorage: () => FavoritesStorage) {
   }
 
   function migrateLegacyFavorites() {
-    const storage = getStorage();
-    const legacyRaw = storage.getItem(LEGACY_FAVORITES_STORAGE_KEY);
+    const legacyRaw = readItem(getStorage, LEGACY_FAVORITES_STORAGE_KEY);
     if (legacyRaw === null) return;
-    if (storage.getItem(FAVORITES_STORAGE_KEY) === null) {
-      storage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(parseRaw(legacyRaw)));
+    const hasNewerFavorites = readItem(getStorage, FAVORITES_STORAGE_KEY) !== null;
+    if (!hasNewerFavorites) {
+      const migrated = writeItem(getStorage, FAVORITES_STORAGE_KEY, JSON.stringify(parseRaw(legacyRaw)));
+      if (!migrated) return;
     }
-    storage.removeItem(LEGACY_FAVORITES_STORAGE_KEY);
+    removeItem(getStorage, LEGACY_FAVORITES_STORAGE_KEY);
   }
 
   function toggle(handle: string) {
     const next = toggleFavorite(getSnapshot(), handle);
-    getStorage().setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next));
+    if (!writeItem(getStorage, FAVORITES_STORAGE_KEY, JSON.stringify(next))) return;
     notify();
   }
 

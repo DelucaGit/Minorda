@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 
+import { CatalogUnavailable } from "@/app/components/catalog-unavailable";
 import { HomeStorefront } from "@/app/components/home-storefront";
 import { catalog } from "@/app/lib/catalog";
+import { loadFromCatalog } from "@/app/lib/load-from-catalog";
 
 export const metadata = {
   title: "Minorda",
@@ -19,21 +21,13 @@ export default function HomePage() {
 }
 
 async function HomeProducts() {
-  const result = await catalog().featuredProducts().then(
-    (products) => ({ ok: true as const, products }),
-    (error: unknown) => ({
-      ok: false as const,
-      message: error instanceof Error ? error.message : String(error),
-    }),
+  const result = await loadFromCatalog("featured products", () =>
+    catalog().featuredProducts(),
   );
 
   if (!result.ok) {
-    return (
-      <p className="px-6 py-16">
-        Katalogen gick inte att läsa: {result.message}
-      </p>
-    );
+    return <CatalogUnavailable className="px-6 py-16" />;
   }
 
-  return <HomeStorefront products={result.products} />;
+  return <HomeStorefront products={result.value} />;
 }

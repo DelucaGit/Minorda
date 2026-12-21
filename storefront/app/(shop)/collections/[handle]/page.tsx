@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { CatalogMenu } from "@/app/components/catalog-menu";
+import { CatalogUnavailable } from "@/app/components/catalog-unavailable";
 import { ProductGrid } from "@/app/components/product-grid";
 import { catalog } from "@/app/lib/catalog";
+import { loadFromCatalog } from "@/app/lib/load-from-catalog";
 import { resolveCollection } from "@/app/lib/taxonomy";
 
 export default function CollectionPage({
@@ -41,15 +43,11 @@ async function CollectionDetails({
     );
   }
 
-  const result = await catalog().collectionProducts(handle).then(
-    (products) => ({ ok: true as const, products }),
-    (error: unknown) => ({
-      ok: false as const,
-      message: error instanceof Error ? error.message : String(error),
-    }),
+  const result = await loadFromCatalog("collection products", () =>
+    catalog().collectionProducts(handle),
   );
 
-  const products = result.ok ? result.products : [];
+  const products = result.ok ? result.value : [];
 
   return (
     <main className="mx-auto max-w-[1440px] px-6 py-12">
@@ -61,7 +59,7 @@ async function CollectionDetails({
       </p>
       <CatalogMenu current={handle} />
       {!result.ok ? (
-        <p className="mt-8">Katalogen gick inte att läsa: {result.message}</p>
+        <CatalogUnavailable className="mt-8" />
       ) : (
         <ProductGrid products={products} />
       )}

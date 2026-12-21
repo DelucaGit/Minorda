@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { CatalogUnavailable } from "@/app/components/catalog-unavailable";
 import { ProductActions } from "@/app/components/product-actions";
 import { catalog, formatMoney, type Product } from "@/app/lib/catalog";
+import { loadFromCatalog } from "@/app/lib/load-from-catalog";
 
 export default function ProductPage({
   params,
@@ -24,23 +26,19 @@ async function ProductDetails({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  const result = await catalog().productByHandle(handle).then(
-    (product) => ({ ok: true as const, product }),
-    (error: unknown) => ({
-      ok: false as const,
-      message: error instanceof Error ? error.message : String(error),
-    }),
+  const result = await loadFromCatalog("product by handle", () =>
+    catalog().productByHandle(handle),
   );
 
   if (!result.ok) {
     return (
       <main className="mx-auto max-w-3xl px-6 py-16">
-        <p>Katalogen gick inte att läsa: {result.message}</p>
+        <CatalogUnavailable />
       </main>
     );
   }
 
-  if (!result.product) {
+  if (!result.value) {
     return (
       <main className="mx-auto max-w-3xl px-6 py-16">
         <h1 className="font-display text-3xl font-bold uppercase">
@@ -56,7 +54,7 @@ async function ProductDetails({
     );
   }
 
-  const product = result.product;
+  const product = result.value;
   const collection = highlightedCollection(product);
 
   return (
