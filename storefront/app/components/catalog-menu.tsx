@@ -1,27 +1,11 @@
 import Link from "next/link";
 
-import { drops, shopNav } from "@/app/lib/catalog-nav";
+import { collectionMenu } from "@/app/lib/taxonomy";
 
 export function CatalogMenu({ current }: { current?: string }) {
-  const links = [
-    { href: "/collections", label: "Alla", handle: "" },
-    ...shopNav
-      .filter((item) => item.href.startsWith("/collections/"))
-      .map((item) => ({
-        href: item.href,
-        label: item.label,
-        handle: item.href.replace("/collections/", ""),
-      })),
-    ...drops.map((drop) => ({
-      href: `/collections/${drop.handle}`,
-      label: drop.title,
-      handle: drop.handle,
-    })),
-  ];
-
   return (
     <nav className="mt-6 flex flex-wrap gap-2" aria-label="Kollektioner">
-      {links.map((link) => {
+      {collectionMenu.map((link) => {
         const active = link.handle === (current ?? "");
         return (
           <Link

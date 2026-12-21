@@ -1,29 +1,15 @@
-// 100 wrestling products for the local preview.
-// Photos are reused from the design, grouped by garment, because we do not
-// have a unique picture for every name. Prices are placeholders in kronor.
-// These products are not Shopify variants. The preview cart must not send them
-// to Shopify.
+import type { Product, ProductVariant } from "@/app/lib/catalog/product";
+import { designPhotos } from "@/app/lib/home-design";
+import { dropCollections, requireCollection } from "@/app/lib/taxonomy";
 
-import type { CatalogProduct } from "@/app/lib/catalog";
-import { drops } from "@/app/lib/catalog-nav";
-import {
-  categoryTiles,
-  heroImage,
-  spotlightCards,
-  storyImage,
-} from "@/app/lib/home-design";
+const { rashguard, singletWorn, singletFlat, shortsFlat, shoeMacro, story: storyImage } = designPhotos;
+const teeOnWhite = "/products/traningstroja.webp";
+const shortsOnWhite = "/products/fightshorts.webp";
+const shoeOnWhite = "/products/brottarsko.webp";
 
-const teeWorn = heroImage.src;
-const teeFlat =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuDihFR4dCi9BetYE22l0JtkZR0DeNzspyzSLvHydbCLDaJZHl17sNJNZseUw_wIYx2T4gBK9kGJdOamV9igd7HxjXglLGZrWiNuKylCkF10bgaWTHY6Ew6C2hqGkdpPemC0K9bJ8Ql6v5RrPbTzWn0zu54_sK-U1pmaDWIxk1rxys_Ensi3YT8TbhUBX6QtL2sGOkwJcjPZQxcdXNWYeRurCdhWl-Gyzw8kjb7WjPMV";
-const rashguard = categoryTiles[0].image;
-const singletWorn = spotlightCards[1].image;
-const singletFlat = categoryTiles[1].image;
-const shortsWorn = spotlightCards[2].image;
-const shortsFlat = categoryTiles[2].image;
-const shoeMacro = categoryTiles[3].image;
-const shoeSide =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuBse9zGQBOtpahq9t1A82w3PA5DbBzJAzY-kGxLuf5lwWfBoxdWCnQ2gXBcNiEEgSqd-ACZF6TUKrJAokkw9-t_yGTw86qvodLgh1vYM3-vFSADHVrhgsUkRYUOUkIP9b_nB64o_HjM2Rpxyh70BcSND5zS7Pn5bE4bNCoFzUSuCIlCy_t3CG7ULPiCVR4FmkAwLrMHRXmX_yky3otv7KfNWKWYB3eSudpxJ6bgHBAa";
+const MOCK_CURRENCY_CODE = "SEK";
+const featuredCategoryHandles = ["traningstrojor", "brottarshorts", "brottarskor"];
+const FEATURED_COUNT = 10;
 
 const apparelSizes = ["S", "M", "L", "XL", "2XL"];
 const shoeSizes = ["40", "41", "42", "43", "44", "45"];
@@ -32,7 +18,6 @@ const marks = ["Pro", "Elite", "Comp", "Mat", "Grip", "Core", "Tour", "Club", "O
 
 type CategoryPlan = {
   handle: string;
-  title: string;
   noun: string;
   count: number;
   price: number;
@@ -42,11 +27,10 @@ type CategoryPlan = {
 };
 
 const categories: CategoryPlan[] = [
-  { handle: "brottarskor", title: "Brottarskor", noun: "Brottarsko", count: 8, price: 1190, images: [shoeSide, shoeMacro], sizes: shoeSizes },
-  { handle: "mattskor", title: "Mattskor", noun: "Mattsko", count: 8, price: 1090, images: [shoeMacro, shoeSide], sizes: shoeSizes },
+  { handle: "brottarskor", noun: "Brottarsko", count: 8, price: 1190, images: [shoeOnWhite], sizes: shoeSizes },
+  { handle: "mattskor", noun: "Mattsko", count: 8, price: 1090, images: [shoeOnWhite], sizes: shoeSizes },
   {
     handle: "tavlingstrikåer",
-    title: "Tävlingstrikåer",
     noun: "Brottartrikå",
     count: 10,
     price: 920,
@@ -54,33 +38,31 @@ const categories: CategoryPlan[] = [
     sizes: apparelSizes,
     first: { handle: "vanguard-elite-brottartrika", title: "Vanguard Elite Brottartrikå" },
   },
-  { handle: "greppstrumpor", title: "Greppstrumpor", noun: "Greppstrumpa", count: 6, price: 149, images: [shoeMacro], sizes: ["S", "M", "L"] },
-  { handle: "rashguards", title: "Rashguards", noun: "Rashguard", count: 10, price: 799, images: [rashguard, teeWorn], sizes: apparelSizes },
+  { handle: "greppstrumpor", noun: "Greppstrumpa", count: 6, price: 149, images: [shoeMacro], sizes: ["S", "M", "L"] },
+  { handle: "rashguards", noun: "Rashguard", count: 10, price: 799, images: [teeOnWhite], sizes: apparelSizes },
   {
     handle: "brottarshorts",
-    title: "Brottarshorts",
     noun: "Fightshorts",
     count: 10,
     price: 599,
-    images: [shortsWorn, shortsFlat],
+    images: [shortsOnWhite],
     sizes: apparelSizes,
     first: { handle: "kinetic-combat-fightshorts", title: "Kinetic Combat Fightshorts" },
   },
   {
     handle: "traningstrojor",
-    title: "Träningströjor",
     noun: "Träningströja",
     count: 10,
     price: 649,
-    images: [teeWorn, teeFlat],
+    images: [teeOnWhite],
     sizes: apparelSizes,
     first: { handle: "apex-pro-performance-tee", title: "Apex Pro Performance Tee" },
   },
-  { handle: "trikaset", title: "Trikåset", noun: "Trikåset", count: 8, price: 1290, images: [singletFlat, singletWorn], sizes: apparelSizes },
-  { handle: "vaskor", title: "Väskor", noun: "Väska", count: 8, price: 499, images: [storyImage], sizes: ["One size"] },
-  { handle: "knaskydd", title: "Knäskydd", noun: "Knäskydd", count: 8, price: 349, images: [shortsFlat], sizes: ["S", "M", "L"] },
-  { handle: "handdukar", title: "Handdukar", noun: "Handduk", count: 7, price: 199, images: [storyImage], sizes: ["One size"] },
-  { handle: "ledstod", title: "Ledstöd", noun: "Ledstöd", count: 7, price: 299, images: [rashguard], sizes: ["S", "M", "L"] },
+  { handle: "trikaset", noun: "Trikåset", count: 8, price: 1290, images: [singletFlat, singletWorn], sizes: apparelSizes },
+  { handle: "vaskor", noun: "Väska", count: 8, price: 499, images: [storyImage], sizes: ["One size"] },
+  { handle: "knaskydd", noun: "Knäskydd", count: 8, price: 349, images: [shortsFlat], sizes: ["S", "M", "L"] },
+  { handle: "handdukar", noun: "Handduk", count: 7, price: 199, images: [storyImage], sizes: ["One size"] },
+  { handle: "ledstod", noun: "Ledstöd", count: 7, price: 299, images: [rashguard], sizes: ["S", "M", "L"] },
 ];
 
 function slug(value: string): string {
@@ -93,23 +75,28 @@ function slug(value: string): string {
     .replace(/^-|-$/g, "");
 }
 
-function kronor(amount: number): string {
-  return new Intl.NumberFormat("sv-SE", {
-    style: "currency",
-    currency: "SEK",
-    maximumFractionDigits: 0,
-  }).format(amount);
+function sek(amount: number) {
+  return { amount, currencyCode: MOCK_CURRENCY_CODE };
 }
 
-function buildProducts(): CatalogProduct[] {
-  const products: CatalogProduct[] = [];
+function variantsFor(handle: string, sizes: string[], amount: number): ProductVariant[] {
+  return sizes.map((size) => ({
+    id: `mock-variant:${handle}:${size}`,
+    title: size,
+    availableForSale: true,
+    price: sek(amount),
+  }));
+}
+
+function buildProducts(): Product[] {
+  const products: Product[] = [];
   let index = 0;
 
   for (const category of categories) {
     for (let item = 0; item < category.count; item += 1) {
       const line = lines[item % lines.length];
       const mark = marks[item % marks.length];
-      const drop = drops[index % drops.length];
+      const drop = dropCollections[index % dropCollections.length];
       const title = item === 0 && category.first
         ? category.first.title
         : `${line} ${mark} ${category.noun}`;
@@ -124,15 +111,13 @@ function buildProducts(): CatalogProduct[] {
         handle,
         title,
         description: `${title} för brottning och kamp. Tillhör ${drop.title}.`,
-        price: kronor(amount),
-        priceAmount: amount,
-        imageUrl,
-        imageAlt: title,
-        categoryHandle: category.handle,
-        categoryTitle: category.title,
-        collectionHandle: drop.handle,
-        collectionTitle: drop.title,
-        sizes: category.sizes,
+        price: sek(amount),
+        image: { url: imageUrl, alt: title },
+        collections: [
+          { handle: category.handle, title: requireCollection(category.handle).title },
+          { handle: drop.handle, title: drop.title },
+        ],
+        variants: variantsFor(handle, category.sizes, amount),
       });
       index += 1;
     }
@@ -142,3 +127,22 @@ function buildProducts(): CatalogProduct[] {
 }
 
 export const mockWrestlingProducts = buildProducts();
+
+function categoryHandleOf(product: Product): string | undefined {
+  return product.collections[0]?.handle;
+}
+
+function takeTurnsBetweenCategories(products: Product[]): Product[] {
+  const queues = featuredCategoryHandles.map((handle) =>
+    products.filter((product) => categoryHandleOf(product) === handle),
+  );
+  const featured: Product[] = [];
+  for (let round = 0; featured.length < FEATURED_COUNT; round += 1) {
+    const productsThisRound = queues.map((queue) => queue[round]).filter(Boolean);
+    if (productsThisRound.length === 0) break;
+    featured.push(...productsThisRound);
+  }
+  return featured.slice(0, FEATURED_COUNT);
+}
+
+export const featuredMockProducts = takeTurnsBetweenCategories(mockWrestlingProducts);

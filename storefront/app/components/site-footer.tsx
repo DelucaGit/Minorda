@@ -1,7 +1,6 @@
 import Link from "next/link";
 
-import { usesShopifyCatalog } from "@/app/lib/catalog";
-import { footerColumns } from "@/app/lib/catalog-nav";
+import { footerColumns } from "@/app/lib/taxonomy";
 import { brandLogo } from "@/app/lib/home-design";
 
 export function SiteFooter() {
@@ -81,11 +80,6 @@ export function SiteFooter() {
         </div>
         <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-6 pt-8 text-[12px] text-[#8d8d8d] md:flex-row md:items-center md:justify-between">
           <p>© 2026 Minorda. Alla rättigheter förbehållna.</p>
-          <p>
-            {usesShopifyCatalog()
-              ? "Produktlistan hämtas från Shopify."
-              : "Hemsidan visar en tillfällig lista. I produktion hämtas produkterna från Shopify."}
-          </p>
         </div>
       </div>
     </footer>

@@ -2,19 +2,37 @@
 
 import { useState } from "react";
 
+import { CART_UNAVAILABLE_TEXT, useCart } from "@/app/components/cart-provider";
 import { FavoriteButton } from "@/app/components/favorite-button";
-import { usePreviewShop } from "@/app/components/preview-shop";
+import { canAddNewLine, MAX_CART_LINES } from "@/app/lib/cart/cart-lines";
+import type { ProductVariant } from "@/app/lib/catalog";
+
+const CART_FULL_TEXT = `Varukorgen rymmer högst ${MAX_CART_LINES} olika varor. Ta bort något för att lägga till fler.`;
+
+function firstSellableVariantId(variants: ProductVariant[]): string {
+  return (variants.find((variant) => variant.availableForSale) ?? variants[0])?.id ?? "";
+}
 
 export function ProductActions({
   handle,
-  sizes,
+  variants,
 }: {
   handle: string;
-  sizes: string[];
+  variants: ProductVariant[];
 }) {
-  const shop = usePreviewShop();
-  const [size, setSize] = useState(sizes[0] ?? "M");
-  const [added, setAdded] = useState(false);
+  const cart = useCart();
+  const [variantId, setVariantId] = useState(() => firstSellableVariantId(variants));
+  const [addedVariantId, setAddedVariantId] = useState<string | null>(null);
+  const selectedVariant = variants.find((variant) => variant.id === variantId);
+  const cartIsFull = selectedVariant !== undefined && !canAddNewLine(cart.view.lines, selectedVariant.id);
+  const canAdd = cart.available && selectedVariant?.availableForSale === true && !cartIsFull;
+  const addedVariant = variants.find((variant) => variant.id === addedVariantId);
+
+  async function addSelectedVariant() {
+    if (!canAdd || !selectedVariant) return;
+    await cart.add(selectedVariant.id);
+    setAddedVariantId(selectedVariant.id);
+  }
 
   return (
     <div className="mt-8 max-w-md space-y-4">
@@ -23,41 +41,48 @@ export function ProductActions({
       </label>
       <select
         id="size"
-        value={size}
+        value={variantId}
         className="w-full rounded-lg border border-[#111] px-4 py-3"
         onChange={(event) => {
-          setSize(event.target.value);
-          setAdded(false);
+          setVariantId(event.target.value);
+          setAddedVariantId(null);
         }}
       >
-        {sizes.map((option) => (
-          <option key={option} value={option}>
-            {option}
+        {variants.map((variant) => (
+          <option key={variant.id} value={variant.id} disabled={!variant.availableForSale}>
+            {variant.availableForSale ? variant.title : `${variant.title} (slut)`}
           </option>
         ))}
       </select>
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          className="font-display rounded-full bg-[#111] px-7 py-3 text-[14px] font-bold text-white uppercase"
-          onClick={() => {
-            shop.addToCart(handle, size);
-            setAdded(true);
-          }}
+          className="font-display rounded-full bg-[#111] px-7 py-3 text-[14px] font-bold text-white uppercase disabled:opacity-40"
+          disabled={!canAdd}
+          onClick={addSelectedVariant}
         >
           Lägg i varukorg
         </button>
         <FavoriteButton handle={handle} />
       </div>
-      {added ? (
-        <p className="text-sm text-[#707072]">
-          Lade till storlek {size} i varukorgen. Det här sparas bara i din webbläsare.
-        </p>
-      ) : (
-        <p className="text-sm text-[#707072]">
-          Förhandsvisning. Betalning sker hos Shopify när butiken är kopplad.
-        </p>
-      )}
+      <p className="text-sm text-[#707072]">
+        <ActionNote available={cart.available} cartIsFull={cartIsFull} addedSize={addedVariant?.title ?? null} />
+      </p>
     </div>
   );
+}
+
+function ActionNote({
+  available,
+  cartIsFull,
+  addedSize,
+}: {
+  available: boolean;
+  cartIsFull: boolean;
+  addedSize: string | null;
+}) {
+  if (!available) return CART_UNAVAILABLE_TEXT;
+  if (cartIsFull) return CART_FULL_TEXT;
+  if (addedSize) return `Lade till storlek ${addedSize} i varukorgen. Det här sparas bara i din webbläsare.`;
+  return "Förhandsvisning. Betalning sker hos Shopify när butiken är kopplad.";
 }

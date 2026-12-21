@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Chivo, Space_Grotesk } from "next/font/google";
 
-import { PreviewShopProvider } from "@/app/components/preview-shop";
-import { SiteFooter } from "@/app/components/site-footer";
-import { SiteHeader } from "@/app/components/site-header";
+import { CartProvider } from "@/app/components/cart-provider";
+import { catalog } from "@/app/lib/catalog";
+import { cartModeFor } from "@/app/lib/cart/cart-store";
+import { storeSource } from "@/app/lib/store-source";
 import "./globals.css";
 
 const chivo = Chivo({
@@ -30,11 +31,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${chivo.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-white font-sans text-[#111111]">
-        <PreviewShopProvider>
-          <SiteHeader />
+        <CartProvider
+          mode={cartModeFor(storeSource())}
+          currencyCode={catalog().currencyCode}
+        >
           {children}
-          <SiteFooter />
-        </PreviewShopProvider>
+        </CartProvider>
       </body>
     </html>
   );
