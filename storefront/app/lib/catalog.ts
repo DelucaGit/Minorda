@@ -130,7 +130,9 @@ export async function loadCatalogProducts(): Promise<CatalogProduct[]> {
 }
 
 export async function loadHomeProducts(): Promise<CatalogProduct[]> {
-  return loadCatalogProducts();
+  if (usesShopifyCatalog()) return loadProducts(20);
+  const { featuredMockProducts } = await import("@/app/lib/mock-products");
+  return featuredMockProducts;
 }
 
 export async function loadStorefrontProduct(

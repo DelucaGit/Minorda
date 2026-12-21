@@ -98,7 +98,7 @@ export function HomeStorefront({ products }: { products: CatalogProduct[] }) {
                   className="absolute top-3 right-3 z-10"
                 />
                 <Link href={`/products/${product.handle}`} className="group block">
-                  <div className="relative mb-3 aspect-[4/5] overflow-hidden bg-[#f5f5f5]">
+                  <div className="relative mb-3 aspect-[4/5] overflow-hidden bg-white">
                     {product.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img

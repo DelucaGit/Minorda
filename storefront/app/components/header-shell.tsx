@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 const topThreshold = 8;
 const hideAfter = 160;
@@ -46,13 +46,25 @@ function useHeaderScroll() {
 }
 
 export function HeaderShell({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<SolidHeader>{children}</SolidHeader>}>
+      <RouteAwareHeader>{children}</RouteAwareHeader>
+    </Suspense>
+  );
+}
+
+function RouteAwareHeader({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  if (pathname !== "/") return <SolidHeader>{children}</SolidHeader>;
+  return <FloatingHeader>{children}</FloatingHeader>;
+}
+
+function SolidHeader({ children }: { children: ReactNode }) {
+  return <div className="sticky top-0 z-40 bg-white">{children}</div>;
+}
+
+function FloatingHeader({ children }: { children: ReactNode }) {
   const { atTop, hidden } = useHeaderScroll();
-
-  if (pathname !== "/") {
-    return <div className="sticky top-0 z-40 bg-white">{children}</div>;
-  }
-
   const surface = atTop ? "bg-gradient-to-b from-black/35 to-transparent text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]" : "bg-white text-[#111111] shadow-sm";
   const position = hidden ? "-translate-y-full" : "translate-y-0";
 

@@ -2,9 +2,6 @@ import type { Metadata } from "next";
 import { Chivo, Space_Grotesk } from "next/font/google";
 
 import { PreviewShopProvider } from "@/app/components/preview-shop";
-import { ShopChrome } from "@/app/components/shop-chrome";
-import { SiteFooter } from "@/app/components/site-footer";
-import { SiteHeader } from "@/app/components/site-header";
 import "./globals.css";
 
 const chivo = Chivo({
@@ -31,15 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${chivo.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-white font-sans text-[#111111]">
-        <PreviewShopProvider>
-          <ShopChrome>
-            <SiteHeader />
-          </ShopChrome>
-          {children}
-          <ShopChrome>
-            <SiteFooter />
-          </ShopChrome>
-        </PreviewShopProvider>
+        <PreviewShopProvider>{children}</PreviewShopProvider>
       </body>
     </html>
   );

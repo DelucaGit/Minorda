@@ -15,7 +15,7 @@ export function FavoriteButton({
   const shop = usePreviewShop();
   const saved = shop.isFavorite(handle);
   const look = plain
-    ? "p-1 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)] hover:opacity-70"
+    ? "p-1 text-[#111111] hover:opacity-70"
     : "rounded-full bg-white/90 p-2 text-[#111] shadow-sm hover:text-[#0047ff]";
 
   return (

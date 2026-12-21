@@ -8,22 +8,21 @@ import type { CatalogProduct } from "@/app/lib/catalog";
 import { drops } from "@/app/lib/catalog-nav";
 import {
   categoryTiles,
-  heroImage,
   spotlightCards,
   storyImage,
 } from "@/app/lib/home-design";
 
-const teeWorn = heroImage.src;
-const teeFlat =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuDihFR4dCi9BetYE22l0JtkZR0DeNzspyzSLvHydbCLDaJZHl17sNJNZseUw_wIYx2T4gBK9kGJdOamV9igd7HxjXglLGZrWiNuKylCkF10bgaWTHY6Ew6C2hqGkdpPemC0K9bJ8Ql6v5RrPbTzWn0zu54_sK-U1pmaDWIxk1rxys_Ensi3YT8TbhUBX6QtL2sGOkwJcjPZQxcdXNWYeRurCdhWl-Gyzw8kjb7WjPMV";
 const rashguard = categoryTiles[0].image;
 const singletWorn = spotlightCards[1].image;
 const singletFlat = categoryTiles[1].image;
-const shortsWorn = spotlightCards[2].image;
 const shortsFlat = categoryTiles[2].image;
 const shoeMacro = categoryTiles[3].image;
-const shoeSide =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuBse9zGQBOtpahq9t1A82w3PA5DbBzJAzY-kGxLuf5lwWfBoxdWCnQ2gXBcNiEEgSqd-ACZF6TUKrJAokkw9-t_yGTw86qvodLgh1vYM3-vFSADHVrhgsUkRYUOUkIP9b_nB64o_HjM2Rpxyh70BcSND5zS7Pn5bE4bNCoFzUSuCIlCy_t3CG7ULPiCVR4FmkAwLrMHRXmX_yky3otv7KfNWKWYB3eSudpxJ6bgHBAa";
+const teeOnWhite = "/products/traningstroja.webp";
+const shortsOnWhite = "/products/fightshorts.webp";
+const shoeOnWhite = "/products/brottarsko.webp";
+
+const featuredCategoryHandles = ["traningstrojor", "brottarshorts", "brottarskor"];
+const FEATURED_COUNT = 10;
 
 const apparelSizes = ["S", "M", "L", "XL", "2XL"];
 const shoeSizes = ["40", "41", "42", "43", "44", "45"];
@@ -42,8 +41,8 @@ type CategoryPlan = {
 };
 
 const categories: CategoryPlan[] = [
-  { handle: "brottarskor", title: "Brottarskor", noun: "Brottarsko", count: 8, price: 1190, images: [shoeSide, shoeMacro], sizes: shoeSizes },
-  { handle: "mattskor", title: "Mattskor", noun: "Mattsko", count: 8, price: 1090, images: [shoeMacro, shoeSide], sizes: shoeSizes },
+  { handle: "brottarskor", title: "Brottarskor", noun: "Brottarsko", count: 8, price: 1190, images: [shoeOnWhite], sizes: shoeSizes },
+  { handle: "mattskor", title: "Mattskor", noun: "Mattsko", count: 8, price: 1090, images: [shoeOnWhite], sizes: shoeSizes },
   {
     handle: "tavlingstrikåer",
     title: "Tävlingstrikåer",
@@ -55,14 +54,14 @@ const categories: CategoryPlan[] = [
     first: { handle: "vanguard-elite-brottartrika", title: "Vanguard Elite Brottartrikå" },
   },
   { handle: "greppstrumpor", title: "Greppstrumpor", noun: "Greppstrumpa", count: 6, price: 149, images: [shoeMacro], sizes: ["S", "M", "L"] },
-  { handle: "rashguards", title: "Rashguards", noun: "Rashguard", count: 10, price: 799, images: [rashguard, teeWorn], sizes: apparelSizes },
+  { handle: "rashguards", title: "Rashguards", noun: "Rashguard", count: 10, price: 799, images: [teeOnWhite], sizes: apparelSizes },
   {
     handle: "brottarshorts",
     title: "Brottarshorts",
     noun: "Fightshorts",
     count: 10,
     price: 599,
-    images: [shortsWorn, shortsFlat],
+    images: [shortsOnWhite],
     sizes: apparelSizes,
     first: { handle: "kinetic-combat-fightshorts", title: "Kinetic Combat Fightshorts" },
   },
@@ -72,7 +71,7 @@ const categories: CategoryPlan[] = [
     noun: "Träningströja",
     count: 10,
     price: 649,
-    images: [teeWorn, teeFlat],
+    images: [teeOnWhite],
     sizes: apparelSizes,
     first: { handle: "apex-pro-performance-tee", title: "Apex Pro Performance Tee" },
   },
@@ -142,3 +141,18 @@ function buildProducts(): CatalogProduct[] {
 }
 
 export const mockWrestlingProducts = buildProducts();
+
+function takeTurnsBetweenCategories(products: CatalogProduct[]): CatalogProduct[] {
+  const queues = featuredCategoryHandles.map((handle) =>
+    products.filter((product) => product.categoryHandle === handle),
+  );
+  const featured: CatalogProduct[] = [];
+  for (let round = 0; featured.length < FEATURED_COUNT; round += 1) {
+    const productsThisRound = queues.map((queue) => queue[round]).filter(Boolean);
+    if (productsThisRound.length === 0) break;
+    featured.push(...productsThisRound);
+  }
+  return featured.slice(0, FEATURED_COUNT);
+}
+
+export const featuredMockProducts = takeTurnsBetweenCategories(mockWrestlingProducts);

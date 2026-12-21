@@ -60,7 +60,7 @@ async function ProductDetails({
 
   return (
     <main className="mx-auto grid max-w-[1440px] gap-10 px-6 py-12 md:grid-cols-2">
-      <div className="overflow-hidden rounded-xl bg-[#f5f5f5]">
+      <div className="overflow-hidden rounded-xl bg-white">
         {product.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
