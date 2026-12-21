@@ -14,16 +14,24 @@ const ALL_PRODUCT_COUNT = 50;
 const SEARCH_RESULT_COUNT = 12;
 const DEFAULT_CURRENCY_CODE = "USD";
 const CATALOG_REVALIDATE_SECONDS = 3600;
+export const STOREFRONT_TIMEOUT_MS = 5000;
+
+export type CachePolicy = "shared" | "per-visitor";
 
 export type GraphQLRequest = {
   query: string;
   variables?: Record<string, unknown>;
+  cachePolicy?: CachePolicy;
 };
 
 export type FetchJson = (
   endpoint: string,
   request: GraphQLRequest,
 ) => Promise<unknown>;
+
+export type FetchStorefrontOptions = {
+  timeoutMs?: number;
+};
 
 export type ShopifySourceOptions = {
   endpoint: string;
@@ -62,8 +70,10 @@ type StorefrontData = {
   nodes?: Array<VariantWithProductNode | null>;
 };
 
+type ProductsByAlias = Record<string, ProductNode | null | undefined>;
+
 type StorefrontPayload = {
-  data?: StorefrontData;
+  data?: unknown;
   errors?: Array<{ message?: string }>;
 };
 
@@ -95,6 +105,37 @@ const COLLECTION_PRODUCTS_QUERY = `query CollectionProducts($handle: String!, $f
   }
 }`;
 
+const PRODUCT_FRAGMENT = `fragment ProductFields on Product { ${PRODUCT_FIELDS} }`;
+
+function productAlias(index: number): string {
+  return `product${index}`;
+}
+
+function handleVariable(index: number): string {
+  return `handle${index}`;
+}
+
+function productsByHandlesQuery(count: number): string {
+  const indexes = Array.from({ length: count }, (_, index) => index);
+  const variableDefinitions = indexes
+    .map((index) => `$${handleVariable(index)}: String!`)
+    .join(", ");
+  const productFields = indexes
+    .map(
+      (index) =>
+        `${productAlias(index)}: product(handle: $${handleVariable(index)}) { ...ProductFields }`,
+    )
+    .join("\n  ");
+  return `query ProductsByHandles(${variableDefinitions}) {
+  ${productFields}
+}
+${PRODUCT_FRAGMENT}`;
+}
+
+function productsByHandlesVariables(handles: string[]): Record<string, string> {
+  return Object.fromEntries(handles.map((handle, index) => [handleVariable(index), handle]));
+}
+
 const PRODUCT_QUERY = `query Product($handle: String!) {
   product(handle: $handle) { ${PRODUCT_FIELDS} }
 }`;
@@ -112,21 +153,36 @@ const VARIANTS_QUERY = `query Variants($ids: [ID!]!) {
   }
 }`;
 
+function cacheOptions(policy: CachePolicy): RequestInit {
+  if (policy === "per-visitor") return { cache: "no-store" };
+  return { next: { revalidate: CATALOG_REVALIDATE_SECONDS } };
+}
+
+function isTimeout(error: unknown): boolean {
+  return error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+}
+
+function unreachableReason(error: unknown, timeoutMs: number): string {
+  if (isTimeout(error)) return `inget svar inom ${timeoutMs} ms`;
+  return error instanceof Error ? error.message : String(error);
+}
+
 export async function fetchStorefrontJson(
   endpoint: string,
-  request: GraphQLRequest,
+  { query, variables, cachePolicy = "shared" }: GraphQLRequest,
+  { timeoutMs = STOREFRONT_TIMEOUT_MS }: FetchStorefrontOptions = {},
 ): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(request),
-      next: { revalidate: CATALOG_REVALIDATE_SECONDS },
+      body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(timeoutMs),
+      ...cacheOptions(cachePolicy),
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Kunde inte nå katalogen: ${message}`);
+    throw new Error(`Kunde inte nå katalogen: ${unreachableReason(error, timeoutMs)}`);
   }
 
   if (!response.ok) {
@@ -191,14 +247,15 @@ export function createShopifySource({
   fetchJson,
   currencyCode = DEFAULT_CURRENCY_CODE,
 }: ShopifySourceOptions): CatalogSource {
-  async function request(
+  async function request<Data = StorefrontData>(
     query: string,
     variables: Record<string, unknown>,
-  ): Promise<StorefrontData> {
-    const payload = (await fetchJson(endpoint, { query, variables })) as StorefrontPayload;
+    cachePolicy: CachePolicy = "shared",
+  ): Promise<Partial<Data>> {
+    const payload = (await fetchJson(endpoint, { query, variables, cachePolicy })) as StorefrontPayload;
     const errorMessage = graphQLErrorMessage(payload);
     if (errorMessage) throw new Error(errorMessage);
-    return payload.data ?? {};
+    return (payload.data ?? {}) as Partial<Data>;
   }
 
   function toProducts(list: ProductList | undefined): Product[] {
@@ -235,16 +292,28 @@ export function createShopifySource({
     },
     productByHandle,
     async productsByHandles(handles) {
-      const products = await Promise.all(handles.map(productByHandle));
-      return products.filter((product): product is Product => product !== null);
+      if (handles.length === 0) return [];
+      const data = await request<ProductsByAlias>(
+        productsByHandlesQuery(handles.length),
+        productsByHandlesVariables(handles),
+        "per-visitor",
+      );
+      return handles.flatMap((_, index) => {
+        const node = data[productAlias(index)];
+        return node ? [toProduct(node, currencyCode)] : [];
+      });
     },
     async searchProducts(query) {
-      const data = await request(SEARCH_QUERY, { query, first: SEARCH_RESULT_COUNT });
+      const data = await request(
+        SEARCH_QUERY,
+        { query, first: SEARCH_RESULT_COUNT },
+        "per-visitor",
+      );
       return toProducts(data.products);
     },
     async variantsById(ids): Promise<VariantMatch[]> {
       if (ids.length === 0) return [];
-      const data = await request(VARIANTS_QUERY, { ids });
+      const data = await request(VARIANTS_QUERY, { ids }, "per-visitor");
       return (data.nodes ?? []).filter(isVariantWithProduct).map((node) => ({
         variant: toVariant(node),
         product: toProduct(node.product, currencyCode),

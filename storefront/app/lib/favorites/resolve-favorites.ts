@@ -3,7 +3,7 @@
 import { catalog, type Product } from "@/app/lib/catalog";
 import { parseStoredHandles } from "@/app/lib/favorites/favorite-handles";
 
-const MAX_RESOLVED_FAVORITES = 200;
+const MAX_RESOLVED_FAVORITES = 50;
 
 export async function resolveFavorites(handles: unknown): Promise<Product[]> {
   const validHandles = parseStoredHandles(handles).slice(0, MAX_RESOLVED_FAVORITES);

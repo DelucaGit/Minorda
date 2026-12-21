@@ -207,6 +207,57 @@ describe("shopify catalog source", () => {
     await expect(source.allProducts()).rejects.toThrow("Throttled");
   });
 
+  it("productsByHandlesAsksForAllHandlesInOneUpstreamRequest", async () => {
+    const { fetchJson, requests } = fakeFetch(() => ({
+      data: { product0: capNode, product1: null, product2: hoodieNode },
+    }));
+    const source = createShopifySource({ endpoint: ENDPOINT, fetchJson });
+
+    const products = await source.productsByHandles(["cap", "saknas", "hoodie"]);
+    expect(requests).toHaveLength(1);
+    expect(products.map((product) => product.handle)).toEqual(["cap", "hoodie"]);
+  });
+
+  it("productsByHandlesPassesHandlesAsVariablesUnderIndexedAliases", async () => {
+    const { fetchJson, requests } = fakeFetch(() => ({ data: {} }));
+    const source = createShopifySource({ endpoint: ENDPOINT, fetchJson });
+
+    await source.productsByHandles(["cap", "hoodie"]);
+    expect(requests[0].variables).toEqual({ handle0: "cap", handle1: "hoodie" });
+    expect(requests[0].query).toContain("product0: product(handle: $handle0)");
+    expect(requests[0].query).toContain("product1: product(handle: $handle1)");
+    expect(requests[0].query).not.toContain("hoodie");
+  });
+
+  it("productsByHandlesSkipsTheRequestForAnEmptyList", async () => {
+    const { fetchJson, requests } = fakeFetch(() => ({ data: {} }));
+    const source = createShopifySource({ endpoint: ENDPOINT, fetchJson });
+
+    expect(await source.productsByHandles([])).toEqual([]);
+    expect(requests).toHaveLength(0);
+  });
+
+  it("visitorKeyedLookupsAreNotCachedButListingsAre", async () => {
+    const { fetchJson, requests } = fakeFetch(() => ({ data: {} }));
+    const source = createShopifySource({ endpoint: ENDPOINT, fetchJson });
+
+    await source.searchProducts("hoodie");
+    await source.variantsById(["gid://shopify/ProductVariant/11"]);
+    await source.productsByHandles(["hoodie"]);
+    await source.allProducts();
+    await source.collectionProducts("tops");
+    await source.productByHandle("hoodie");
+
+    expect(requests.map((request) => request.cachePolicy)).toEqual([
+      "per-visitor",
+      "per-visitor",
+      "per-visitor",
+      "shared",
+      "shared",
+      "shared",
+    ]);
+  });
+
   it("currencyCodeDefaultsToUsdAndCanBeConfigured", () => {
     const { fetchJson } = fakeFetch(() => ({ data: {} }));
     expect(createShopifySource({ endpoint: ENDPOINT, fetchJson }).currencyCode).toBe("USD");
