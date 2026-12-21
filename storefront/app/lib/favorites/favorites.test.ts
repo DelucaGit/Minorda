@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  MAX_FAVORITES,
   MAX_HANDLE_LENGTH,
+  canAddFavorite,
   parseStoredHandles,
   toggleFavorite,
 } from "@/app/lib/favorites/favorite-handles";
@@ -32,7 +34,7 @@ describe("favorite handles", () => {
     expect(toggleFavorite(["a", "b"], "a")).toEqual(["b"]);
   });
 
-  it("parsingKeepsUniqueNonEmptyStrings", () => {
+  it("parsingDropsNonStringsEmptyStringsAndDuplicates", () => {
     expect(parseStoredHandles(["a", "", 3, null, "a", "b"])).toEqual(["a", "b"]);
   });
 
@@ -43,17 +45,27 @@ describe("favorite handles", () => {
     ]);
   });
 
+  it("parsingKeepsHandlesWithUnderscoresUppercaseAndNonAsciiLetters", () => {
+    const handles = ["hoodie_tee", "Hoodie", "tröja", "strandkläder-2", "футболка", "Ｔシャツ", "-hoodie", "hoodie--tee"];
+    expect(parseStoredHandles(handles)).toEqual(handles);
+  });
+
   it("parsingDropsHandlesThatCouldNotBeProductHandles", () => {
     expect(
       parseStoredHandles([
-        "Hoodie",
+        "",
         "hoodie tee",
-        "tröja",
-        "-hoodie",
-        "hoodie-",
-        "hoodie--tee",
-        "hoodie\") { id }",
+        "hoodie\ttee",
+        "hoodie\ntee",
+        "hoodie\u0000",
         "hoodie/../admin",
+        "hoodie\\tee",
+        "hoodie%2Ftee",
+        "hoodie?tee",
+        "hoodie#tee",
+        "hoodie.tee",
+        "hoodie\") { id }",
+        "hoodie😀",
       ]),
     ).toEqual([]);
   });
@@ -66,6 +78,14 @@ describe("favorite handles", () => {
   it("everyMockProductHandleIsAValidFavorite", () => {
     const handles = mockWrestlingProducts.map((product) => product.handle);
     expect(parseStoredHandles(handles)).toEqual(handles);
+  });
+
+  it("addingStopsAtTheFavoritesCapButRemovingStillWorks", () => {
+    const full = Array.from({ length: MAX_FAVORITES }, (_, index) => `product-${index}`);
+    expect(canAddFavorite(full)).toBe(false);
+    expect(canAddFavorite(full.slice(1))).toBe(true);
+    expect(toggleFavorite(full, "one-more")).toEqual(full);
+    expect(toggleFavorite(full, "product-0")).toEqual(full.slice(1));
   });
 
   it("parsingAnythingButAnArrayGivesNoFavorites", () => {
@@ -122,6 +142,25 @@ function fullStorage(initial: Record<string, string> = {}): FavoritesStorage & {
     },
   };
 }
+
+describe("favorites store at the cap", () => {
+  it("refusingAnAddLeavesStorageAndListenersAlone", () => {
+    const full = Array.from({ length: MAX_FAVORITES }, (_, index) => `product-${index}`);
+    const storage = memoryStorage({ [FAVORITES_STORAGE_KEY]: JSON.stringify(full) });
+    const store = createFavoritesStore(() => storage);
+    const writes: string[] = [];
+    const originalSetItem = storage.setItem;
+    storage.setItem = (key, value) => {
+      writes.push(key);
+      originalSetItem(key, value);
+    };
+    store.toggle("one-more");
+    expect(writes).toEqual([]);
+    expect(store.getSnapshot()).toEqual(full);
+    store.toggle("product-0");
+    expect(store.getSnapshot()).toEqual(full.slice(1));
+  });
+});
 
 describe("favorites store with unavailable storage", () => {
   it("aStorageGetterThatThrowsGivesNoFavorites", () => {

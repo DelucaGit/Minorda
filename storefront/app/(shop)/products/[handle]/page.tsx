@@ -5,6 +5,7 @@ import { CatalogUnavailable } from "@/app/components/catalog-unavailable";
 import { ProductActions } from "@/app/components/product-actions";
 import { catalog, formatMoney, type Product } from "@/app/lib/catalog";
 import { loadFromCatalog } from "@/app/lib/load-from-catalog";
+import { handleFromRouteParam } from "@/app/lib/product-path";
 
 export default function ProductPage({
   params,
@@ -25,7 +26,7 @@ async function ProductDetails({
 }: {
   params: Promise<{ handle: string }>;
 }) {
-  const { handle } = await params;
+  const handle = handleFromRouteParam((await params).handle);
   const result = await loadFromCatalog("product by handle", () =>
     catalog().productByHandle(handle),
   );

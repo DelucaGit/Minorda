@@ -2,6 +2,16 @@
 
 import { IconHeart } from "@/app/components/icons";
 import { useFavorites } from "@/app/components/use-favorites";
+import { MAX_FAVORITES } from "@/app/lib/favorites/favorite-handles";
+
+const SAVE_LABEL = "Spara som favorit";
+const REMOVE_LABEL = "Ta bort från favoriter";
+const FULL_LABEL = `Du har redan ${MAX_FAVORITES} favoriter. Ta bort en för att spara den här.`;
+
+function buttonLabel(saved: boolean, full: boolean): string {
+  if (saved) return REMOVE_LABEL;
+  return full ? FULL_LABEL : SAVE_LABEL;
+}
 
 export function FavoriteButton({
   handle,
@@ -14,6 +24,7 @@ export function FavoriteButton({
 }) {
   const favorites = useFavorites();
   const saved = favorites.isFavorite(handle);
+  const label = buttonLabel(saved, favorites.isFull);
   const look = plain
     ? "p-1 text-[#111111] hover:opacity-70"
     : "rounded-full bg-white/90 p-2 text-[#111] shadow-sm hover:text-[#0047ff]";
@@ -22,7 +33,8 @@ export function FavoriteButton({
     <button
       type="button"
       aria-pressed={saved}
-      aria-label={saved ? "Ta bort från favoriter" : "Spara som favorit"}
+      aria-label={label}
+      title={label}
       className={`${look} ${className}`}
       onClick={() => favorites.toggle(handle)}
     >

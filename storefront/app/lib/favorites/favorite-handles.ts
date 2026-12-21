@@ -1,10 +1,15 @@
-export const MAX_HANDLE_LENGTH = 100;
-const PRODUCT_HANDLE_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const MAX_HANDLE_LENGTH = 255;
+export const MAX_FAVORITES = 50;
+const PRODUCT_HANDLE_PATTERN = /^[\p{L}\p{M}\p{N}_-]+$/u;
+
+export function canAddFavorite(handles: readonly string[]): boolean {
+  return handles.length < MAX_FAVORITES;
+}
 
 export function toggleFavorite(handles: readonly string[], handle: string): string[] {
-  return handles.includes(handle)
-    ? handles.filter((item) => item !== handle)
-    : [...handles, handle];
+  if (handles.includes(handle)) return handles.filter((item) => item !== handle);
+  if (!canAddFavorite(handles)) return [...handles];
+  return [...handles, handle];
 }
 
 export function isValidProductHandle(value: unknown): value is string {

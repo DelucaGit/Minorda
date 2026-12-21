@@ -40,7 +40,7 @@ describe("resolveFavorites", () => {
   });
 
   it("neverCallsTheCatalogWhenNoHandleIsValid", async () => {
-    expect(await resolveFavorites(["Hoodie", 3, null])).toEqual([]);
+    expect(await resolveFavorites(["hoodie tee", "", 3, null])).toEqual([]);
     expect(productsByHandles).not.toHaveBeenCalled();
   });
 
