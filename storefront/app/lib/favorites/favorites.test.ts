@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { parseStoredHandles, toggleFavorite } from "@/app/lib/favorites/favorite-handles";
+import {
+  MAX_HANDLE_LENGTH,
+  parseStoredHandles,
+  toggleFavorite,
+} from "@/app/lib/favorites/favorite-handles";
+import { mockWrestlingProducts } from "@/app/lib/mock-products";
 import {
   FAVORITES_STORAGE_KEY,
   LEGACY_FAVORITES_STORAGE_KEY,
@@ -29,6 +34,38 @@ describe("favorite handles", () => {
 
   it("parsingKeepsUniqueNonEmptyStrings", () => {
     expect(parseStoredHandles(["a", "", 3, null, "a", "b"])).toEqual(["a", "b"]);
+  });
+
+  it("parsingKeepsLowercaseHandlesWithDigitsAndDashes", () => {
+    expect(parseStoredHandles(["apex-pro-performance-tee", "shoe-44"])).toEqual([
+      "apex-pro-performance-tee",
+      "shoe-44",
+    ]);
+  });
+
+  it("parsingDropsHandlesThatCouldNotBeProductHandles", () => {
+    expect(
+      parseStoredHandles([
+        "Hoodie",
+        "hoodie tee",
+        "tröja",
+        "-hoodie",
+        "hoodie-",
+        "hoodie--tee",
+        "hoodie\") { id }",
+        "hoodie/../admin",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("parsingDropsHandlesLongerThanTheLimit", () => {
+    const longest = "a".repeat(MAX_HANDLE_LENGTH);
+    expect(parseStoredHandles([longest, `${longest}a`])).toEqual([longest]);
+  });
+
+  it("everyMockProductHandleIsAValidFavorite", () => {
+    const handles = mockWrestlingProducts.map((product) => product.handle);
+    expect(parseStoredHandles(handles)).toEqual(handles);
   });
 
   it("parsingAnythingButAnArrayGivesNoFavorites", () => {
