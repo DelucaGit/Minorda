@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { CART_UNAVAILABLE_TEXT, useCart } from "@/app/components/cart-provider";
 import { formatMoney } from "@/app/lib/catalog/money";
+import { MAX_LINE_QUANTITY } from "@/app/lib/cart/cart-lines";
 import type { CartViewLine } from "@/app/lib/cart/cart-view";
 
 const LOCAL_CHECKOUT_PATH = "/checkout";
@@ -108,8 +109,9 @@ function CartLineRow({ line }: { line: CartViewLine }) {
           <span>{line.quantity}</span>
           <button
             type="button"
-            className="h-8 w-8 rounded-full bg-[#f5f5f5]"
+            className="h-8 w-8 rounded-full bg-[#f5f5f5] disabled:cursor-not-allowed disabled:opacity-40"
             aria-label="Öka antal"
+            disabled={line.quantity >= MAX_LINE_QUANTITY}
             onClick={() => cart.setQuantity(line.variantId, line.quantity + 1)}
           >
             +
