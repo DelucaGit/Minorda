@@ -11,6 +11,8 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": requestHeaders.clientAddress }),
 }));
 
+vi.stubEnv("TRUSTED_PROXY_COUNT", "1");
+
 const { resolveFavorites } = await import("@/app/lib/favorites/resolve-favorites");
 const { ACTION_CALLS_PER_WINDOW, RateLimitedError } = await import("@/app/lib/rate-limit/action-rate-limit");
 
