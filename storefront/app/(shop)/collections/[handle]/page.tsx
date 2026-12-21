@@ -3,8 +3,8 @@ import { Suspense } from "react";
 
 import { CatalogMenu } from "@/app/components/catalog-menu";
 import { ProductGrid } from "@/app/components/product-grid";
-import { loadCatalogProducts, usesShopifyCatalog } from "@/app/lib/catalog";
-import { productsForHandle, titleForHandle } from "@/app/lib/catalog-nav";
+import { catalog } from "@/app/lib/catalog";
+import { resolveCollection } from "@/app/lib/taxonomy";
 
 export default function CollectionPage({
   params,
@@ -26,9 +26,9 @@ async function CollectionDetails({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  const title = titleForHandle(handle);
+  const collection = resolveCollection(handle);
 
-  if (!title) {
+  if (!collection) {
     return (
       <main className="mx-auto max-w-3xl px-6 py-16">
         <h1 className="font-display text-3xl font-bold uppercase">
@@ -41,7 +41,7 @@ async function CollectionDetails({
     );
   }
 
-  const result = await loadCatalogProducts().then(
+  const result = await catalog().collectionProducts(handle).then(
     (products) => ({ ok: true as const, products }),
     (error: unknown) => ({
       ok: false as const,
@@ -49,17 +49,15 @@ async function CollectionDetails({
     }),
   );
 
-  const products = result.ok ? productsForHandle(result.products, handle) ?? [] : [];
+  const products = result.ok ? result.products : [];
 
   return (
     <main className="mx-auto max-w-[1440px] px-6 py-12">
       <h1 className="font-display text-4xl font-bold tracking-tight uppercase">
-        {title}
+        {collection.title}
       </h1>
       <p className="mt-3 max-w-2xl text-[#707072]">
-        {usesShopifyCatalog()
-          ? "I produktion kommer den här sidan att följa Shopifys kollektioner."
-          : `${products.length} produkter i den här listan.`}
+        {products.length} produkter i den här kollektionen.
       </p>
       <CatalogMenu current={handle} />
       {!result.ok ? (

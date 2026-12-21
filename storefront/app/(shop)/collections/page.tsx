@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { CatalogMenu } from "@/app/components/catalog-menu";
 import { ProductGrid } from "@/app/components/product-grid";
-import { loadCatalogProducts, usesShopifyCatalog } from "@/app/lib/catalog";
+import { catalog } from "@/app/lib/catalog";
 
 export const metadata = {
   title: "Handla · Minorda",
@@ -19,7 +19,7 @@ export default function CollectionsPage() {
 }
 
 async function CollectionGrid() {
-  const result = await loadCatalogProducts().then(
+  const result = await catalog().allProducts().then(
     (products) => ({ ok: true as const, products }),
     (error: unknown) => ({
       ok: false as const,
@@ -33,11 +33,7 @@ async function CollectionGrid() {
         Alla produkter
       </h1>
       <p className="mt-3 max-w-2xl text-[#707072]">
-        {usesShopifyCatalog()
-          ? "Namn, bild och pris kommer från Shopify."
-          : result.ok
-            ? `${result.products.length} produkter i den tillfälliga listan. I produktion hämtas de från Shopify.`
-            : "Listan gick inte att läsa."}
+        {result.ok ? `${result.products.length} produkter.` : "Listan gick inte att läsa."}
       </p>
       <CatalogMenu />
       {!result.ok ? (

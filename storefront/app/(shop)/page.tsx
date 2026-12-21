@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
 import { HomeStorefront } from "@/app/components/home-storefront";
-import { loadHomeProducts } from "@/app/lib/catalog";
+import { catalog } from "@/app/lib/catalog";
 
 export const metadata = {
   title: "Minorda",
@@ -19,7 +19,7 @@ export default function HomePage() {
 }
 
 async function HomeProducts() {
-  const result = await loadHomeProducts().then(
+  const result = await catalog().featuredProducts().then(
     (products) => ({ ok: true as const, products }),
     (error: unknown) => ({
       ok: false as const,

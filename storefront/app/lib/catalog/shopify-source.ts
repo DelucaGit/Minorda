@@ -1,0 +1,254 @@
+import type { CatalogSource } from "@/app/lib/catalog/catalog-source";
+import type {
+  CollectionRef,
+  Money,
+  Product,
+  ProductVariant,
+  VariantMatch,
+} from "@/app/lib/catalog/product";
+
+export const FEATURED_COLLECTION_HANDLE = "utvalda";
+const FEATURED_COUNT = 10;
+const COLLECTION_PRODUCT_COUNT = 50;
+const ALL_PRODUCT_COUNT = 50;
+const SEARCH_RESULT_COUNT = 12;
+const DEFAULT_CURRENCY_CODE = "USD";
+const CATALOG_REVALIDATE_SECONDS = 3600;
+
+export type GraphQLRequest = {
+  query: string;
+  variables?: Record<string, unknown>;
+};
+
+export type FetchJson = (
+  endpoint: string,
+  request: GraphQLRequest,
+) => Promise<unknown>;
+
+export type ShopifySourceOptions = {
+  endpoint: string;
+  fetchJson: FetchJson;
+  currencyCode?: string;
+};
+
+type MoneyNode = { amount: string; currencyCode: string };
+
+type VariantNode = {
+  id: string;
+  title: string;
+  availableForSale: boolean;
+  price: MoneyNode;
+};
+
+type ProductNode = {
+  id: string;
+  handle: string;
+  title: string;
+  description?: string | null;
+  featuredImage?: { url: string; altText?: string | null } | null;
+  priceRange?: { minVariantPrice?: MoneyNode | null } | null;
+  collections?: { nodes?: CollectionRef[] } | null;
+  variants?: { nodes?: VariantNode[] } | null;
+};
+
+type VariantWithProductNode = VariantNode & { product?: ProductNode | null };
+
+type ProductList = { nodes?: ProductNode[] } | null;
+
+type StorefrontData = {
+  products?: ProductList;
+  product?: ProductNode | null;
+  collection?: { products?: ProductList } | null;
+  nodes?: Array<VariantWithProductNode | null>;
+};
+
+type StorefrontPayload = {
+  data?: StorefrontData;
+  errors?: Array<{ message?: string }>;
+};
+
+const VARIANT_FIELDS = `
+  id
+  title
+  availableForSale
+  price { amount currencyCode }
+`;
+
+const PRODUCT_FIELDS = `
+  id
+  handle
+  title
+  description
+  featuredImage { url altText }
+  priceRange { minVariantPrice { amount currencyCode } }
+  collections(first: 10) { nodes { handle title } }
+  variants(first: 50) { nodes { ${VARIANT_FIELDS} } }
+`;
+
+const PRODUCTS_QUERY = `query Products($first: Int!) {
+  products(first: $first) { nodes { ${PRODUCT_FIELDS} } }
+}`;
+
+const COLLECTION_PRODUCTS_QUERY = `query CollectionProducts($handle: String!, $first: Int!) {
+  collection(handle: $handle) {
+    products(first: $first) { nodes { ${PRODUCT_FIELDS} } }
+  }
+}`;
+
+const PRODUCT_QUERY = `query Product($handle: String!) {
+  product(handle: $handle) { ${PRODUCT_FIELDS} }
+}`;
+
+const SEARCH_QUERY = `query SearchProducts($query: String!, $first: Int!) {
+  products(first: $first, query: $query) { nodes { ${PRODUCT_FIELDS} } }
+}`;
+
+const VARIANTS_QUERY = `query Variants($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ... on ProductVariant {
+      ${VARIANT_FIELDS}
+      product { ${PRODUCT_FIELDS} }
+    }
+  }
+}`;
+
+export async function fetchStorefrontJson(
+  endpoint: string,
+  request: GraphQLRequest,
+): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(request),
+      next: { revalidate: CATALOG_REVALIDATE_SECONDS },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`Kunde inte nå katalogen: ${message}`);
+  }
+
+  if (!response.ok) {
+    throw new Error(`Katalogen svarade ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+function toMoney(node: MoneyNode): Money {
+  return { amount: Number(node.amount), currencyCode: node.currencyCode };
+}
+
+function toVariant(node: VariantNode): ProductVariant {
+  return {
+    id: node.id,
+    title: node.title,
+    availableForSale: node.availableForSale,
+    price: toMoney(node.price),
+  };
+}
+
+function lowestPrice(node: ProductNode, currencyCode: string): Money {
+  const price = node.priceRange?.minVariantPrice ?? node.variants?.nodes?.[0]?.price;
+  return price ? toMoney(price) : { amount: 0, currencyCode };
+}
+
+function toProduct(node: ProductNode, currencyCode: string): Product {
+  const image = node.featuredImage;
+  return {
+    id: node.id,
+    handle: node.handle,
+    title: node.title,
+    description: node.description ?? "",
+    price: lowestPrice(node, currencyCode),
+    image: image ? { url: image.url, alt: image.altText || node.title } : null,
+    collections: (node.collections?.nodes ?? []).map(({ handle, title }) => ({
+      handle,
+      title,
+    })),
+    variants: (node.variants?.nodes ?? []).map(toVariant),
+  };
+}
+
+function isVariantWithProduct(
+  node: VariantWithProductNode | null,
+): node is VariantWithProductNode & { product: ProductNode } {
+  return Boolean(node?.id && node.product);
+}
+
+function graphQLErrorMessage(payload: StorefrontPayload): string | null {
+  if (!payload.errors?.length) return null;
+  const message = payload.errors
+    .map((error) => error.message)
+    .filter(Boolean)
+    .join("; ");
+  return message || "Katalogen returnerade ett fel";
+}
+
+export function createShopifySource({
+  endpoint,
+  fetchJson,
+  currencyCode = DEFAULT_CURRENCY_CODE,
+}: ShopifySourceOptions): CatalogSource {
+  async function request(
+    query: string,
+    variables: Record<string, unknown>,
+  ): Promise<StorefrontData> {
+    const payload = (await fetchJson(endpoint, { query, variables })) as StorefrontPayload;
+    const errorMessage = graphQLErrorMessage(payload);
+    if (errorMessage) throw new Error(errorMessage);
+    return payload.data ?? {};
+  }
+
+  function toProducts(list: ProductList | undefined): Product[] {
+    return (list?.nodes ?? []).map((node) => toProduct(node, currencyCode));
+  }
+
+  async function firstProducts(first: number): Promise<Product[]> {
+    const data = await request(PRODUCTS_QUERY, { first });
+    return toProducts(data.products);
+  }
+
+  async function collectionProducts(handle: string, first: number): Promise<Product[]> {
+    const data = await request(COLLECTION_PRODUCTS_QUERY, { handle, first });
+    return toProducts(data.collection?.products);
+  }
+
+  async function productByHandle(handle: string): Promise<Product | null> {
+    const data = await request(PRODUCT_QUERY, { handle });
+    return data.product ? toProduct(data.product, currencyCode) : null;
+  }
+
+  return {
+    currencyCode,
+    allProducts() {
+      return firstProducts(ALL_PRODUCT_COUNT);
+    },
+    async featuredProducts() {
+      const featured = await collectionProducts(FEATURED_COLLECTION_HANDLE, FEATURED_COUNT);
+      if (featured.length > 0) return featured;
+      return firstProducts(FEATURED_COUNT);
+    },
+    collectionProducts(handle) {
+      return collectionProducts(handle, COLLECTION_PRODUCT_COUNT);
+    },
+    productByHandle,
+    async productsByHandles(handles) {
+      const products = await Promise.all(handles.map(productByHandle));
+      return products.filter((product): product is Product => product !== null);
+    },
+    async searchProducts(query) {
+      const data = await request(SEARCH_QUERY, { query, first: SEARCH_RESULT_COUNT });
+      return toProducts(data.products);
+    },
+    async variantsById(ids): Promise<VariantMatch[]> {
+      if (ids.length === 0) return [];
+      const data = await request(VARIANTS_QUERY, { ids });
+      return (data.nodes ?? []).filter(isVariantWithProduct).map((node) => ({
+        variant: toVariant(node),
+        product: toProduct(node.product, currencyCode),
+      }));
+    },
+  };
+}

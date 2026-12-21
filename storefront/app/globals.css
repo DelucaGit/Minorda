@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@source "./prototyper";
 
 :root {
   --background: #ffffff;
@@ -11,9 +10,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-chivo), sans-serif;
   --font-display: var(--font-space-grotesk), sans-serif;
-  --font-arena: var(--font-barlow-condensed), sans-serif;
-  --font-studio: var(--font-manrope), sans-serif;
-  --font-labb: var(--font-jetbrains-mono), monospace;
 }
 
 body {

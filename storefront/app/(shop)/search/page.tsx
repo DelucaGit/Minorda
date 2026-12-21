@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
 import { ProductGrid } from "@/app/components/product-grid";
-import { searchStorefrontProducts } from "@/app/lib/catalog";
+import { catalog } from "@/app/lib/catalog";
 
 export const metadata = {
   title: "Sök · Minorda",
@@ -46,7 +46,7 @@ async function SearchResults({
     );
   }
 
-  const result = await searchStorefrontProducts(query).then(
+  const result = await catalog().searchProducts(query).then(
     (products) => ({ ok: true as const, products }),
     (error: unknown) => ({
       ok: false as const,

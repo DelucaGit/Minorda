@@ -1,0 +1,73 @@
+import { parseStoredHandles, toggleFavorite } from "@/app/lib/favorites/favorite-handles";
+
+export const FAVORITES_STORAGE_KEY = "minorda-favorites-v1";
+export const LEGACY_FAVORITES_STORAGE_KEY = "minorda-preview-favorites";
+
+export type FavoritesStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+const NO_FAVORITES: readonly string[] = Object.freeze([]);
+
+function parseRaw(raw: string | null): readonly string[] {
+  if (raw === null) return NO_FAVORITES;
+  try {
+    return parseStoredHandles(JSON.parse(raw));
+  } catch {
+    return NO_FAVORITES;
+  }
+}
+
+export function createFavoritesStore(getStorage: () => FavoritesStorage) {
+  const listeners = new Set<() => void>();
+  let cachedRaw: string | null = null;
+  let cachedHandles: readonly string[] = NO_FAVORITES;
+
+  function notify() {
+    listeners.forEach((listener) => listener());
+  }
+
+  function getSnapshot(): readonly string[] {
+    const raw = getStorage().getItem(FAVORITES_STORAGE_KEY);
+    if (raw !== cachedRaw) {
+      cachedRaw = raw;
+      cachedHandles = parseRaw(raw);
+    }
+    return cachedHandles;
+  }
+
+  function migrateLegacyFavorites() {
+    const storage = getStorage();
+    const legacyRaw = storage.getItem(LEGACY_FAVORITES_STORAGE_KEY);
+    if (legacyRaw === null) return;
+    if (storage.getItem(FAVORITES_STORAGE_KEY) === null) {
+      storage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(parseRaw(legacyRaw)));
+    }
+    storage.removeItem(LEGACY_FAVORITES_STORAGE_KEY);
+  }
+
+  function toggle(handle: string) {
+    const next = toggleFavorite(getSnapshot(), handle);
+    getStorage().setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next));
+    notify();
+  }
+
+  function subscribe(listener: () => void) {
+    listeners.add(listener);
+    migrateLegacyFavorites();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === FAVORITES_STORAGE_KEY || event.key === null) listener();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      listeners.delete(listener);
+      window.removeEventListener("storage", onStorage);
+    };
+  }
+
+  return {
+    subscribe,
+    getSnapshot,
+    getServerSnapshot: () => NO_FAVORITES,
+    migrateLegacyFavorites,
+    toggle,
+  };
+}

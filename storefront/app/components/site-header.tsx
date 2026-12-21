@@ -3,8 +3,8 @@ import Link from "next/link";
 import { HeaderShell } from "@/app/components/header-shell";
 import { HeaderTools } from "@/app/components/header-tools";
 import { IconPerson, IconSearch } from "@/app/components/icons";
-import { usesShopifyCatalog } from "@/app/lib/catalog";
-import { shopNav } from "@/app/lib/catalog-nav";
+import { catalog } from "@/app/lib/catalog";
+import { headerNav } from "@/app/lib/taxonomy";
 
 export function SiteHeader() {
   return (
@@ -21,7 +21,7 @@ export function SiteHeader() {
             </span>
           </div>
           <div className="flex items-center gap-4">
-            <span>{usesShopifyCatalog() ? "USD ($)" : "SEK"}</span>
+            <span>{catalog().currencyCode}</span>
             <span className="text-[#d4d4d4] group-data-[transparent]:text-white/40">|</span>
             <a className="hover:text-[#707072]" href="mailto:ops@minorda.com">
               Hjälp
@@ -65,7 +65,7 @@ export function SiteHeader() {
           </div>
         </div>
         <nav className="hidden h-11 items-center justify-center gap-8 text-[14px] font-semibold lg:flex">
-          {shopNav.map((item) => (
+          {headerNav.map((item) => (
             <Link
               key={item.label}
               href={item.href}

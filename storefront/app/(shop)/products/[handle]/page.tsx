@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ProductActions } from "@/app/components/product-actions";
-import { loadStorefrontProduct, usesShopifyCatalog } from "@/app/lib/catalog";
+import { catalog, formatMoney, type Product } from "@/app/lib/catalog";
 
 export default function ProductPage({
   params,
@@ -24,7 +24,7 @@ async function ProductDetails({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  const result = await loadStorefrontProduct(handle).then(
+  const result = await catalog().productByHandle(handle).then(
     (product) => ({ ok: true as const, product }),
     (error: unknown) => ({
       ok: false as const,
@@ -57,26 +57,27 @@ async function ProductDetails({
   }
 
   const product = result.product;
+  const collection = highlightedCollection(product);
 
   return (
     <main className="mx-auto grid max-w-[1440px] gap-10 px-6 py-12 md:grid-cols-2">
       <div className="overflow-hidden rounded-xl bg-white">
-        {product.imageUrl ? (
+        {product.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={product.imageUrl}
-            alt={product.imageAlt}
+            src={product.image.url}
+            alt={product.image.alt}
             className="h-full w-full object-cover"
           />
         ) : null}
       </div>
       <div>
-        {product.collectionHandle ? (
+        {collection ? (
           <Link
-            href={`/collections/${product.collectionHandle}`}
+            href={`/collections/${collection.handle}`}
             className="font-display text-[12px] font-bold tracking-widest text-[#0047ff] uppercase"
           >
-            {product.collectionTitle}
+            {collection.title}
           </Link>
         ) : (
           <p className="font-display text-[12px] font-bold tracking-widest text-[#0047ff] uppercase">
@@ -87,21 +88,19 @@ async function ProductDetails({
           {product.title}
         </h1>
         <p className="font-display mt-4 text-2xl font-bold text-[#0047ff]">
-          {product.price}
+          {formatMoney(product.price)}
         </p>
         {product.description ? (
           <p className="mt-6 max-w-xl text-[16px] leading-7 text-[#707072]">
             {product.description}
           </p>
         ) : null}
-        {usesShopifyCatalog() ? (
-          <p className="mt-8 text-sm text-[#707072]">
-            Storlek och lägg i varukorg kopplas till Shopify när butiken är i produktion.
-          </p>
-        ) : (
-          <ProductActions handle={product.handle} sizes={product.sizes ?? ["M"]} />
-        )}
+        <ProductActions handle={product.handle} variants={product.variants} />
       </div>
     </main>
   );
+}
+
+function highlightedCollection(product: Product) {
+  return product.collections.at(-1) ?? null;
 }

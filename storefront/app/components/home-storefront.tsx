@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useRef, type RefObject } from "react";
 
-import { FavoriteButton } from "@/app/components/favorite-button";
 import { IconChevron } from "@/app/components/icons";
-import type { CatalogProduct } from "@/app/lib/catalog";
+import { ProductCard } from "@/app/components/product-card";
+import type { Product } from "@/app/lib/catalog";
 import { categoryTiles } from "@/app/lib/home-design";
+
+const NEW_BADGE_COUNT = 3;
+const NEW_BADGE_TEXT = "Nyhet";
 
 function scrollByCard(row: HTMLDivElement | null, direction: number) {
   row?.scrollBy({ left: direction * 320, behavior: "smooth" });
@@ -35,7 +38,7 @@ function RowButtons({ target }: { target: RefObject<HTMLDivElement | null> }) {
   );
 }
 
-export function HomeStorefront({ products }: { products: CatalogProduct[] }) {
+export function HomeStorefront({ products }: { products: Product[] }) {
   const featuredRef = useRef<HTMLDivElement>(null);
 
   return (
@@ -88,40 +91,12 @@ export function HomeStorefront({ products }: { products: CatalogProduct[] }) {
         ) : (
           <div ref={featuredRef} className="flex snap-x gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {products.slice(0, 12).map((product, index) => (
-              <article
+              <ProductCard
                 key={product.id}
-                className="relative w-[78%] shrink-0 snap-start sm:w-[calc(33.333%-5.333px)] lg:w-[calc(20%-6.4px)]"
-              >
-                <FavoriteButton
-                  handle={product.handle}
-                  plain
-                  className="absolute top-3 right-3 z-10"
-                />
-                <Link href={`/products/${product.handle}`} className="group block">
-                  <div className="relative mb-3 aspect-[4/5] overflow-hidden bg-white">
-                    {product.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={product.imageUrl}
-                        alt={product.imageAlt}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                      />
-                    ) : null}
-                    {index < 3 ? (
-                      <span className="absolute bottom-3 left-3 bg-white/90 px-2.5 py-1.5 text-[13px] font-medium">
-                        Nyhet
-                      </span>
-                    ) : null}
-                  </div>
-                  <h3 className="text-[14px] leading-snug font-semibold group-hover:underline">
-                    {product.title}
-                  </h3>
-                  <p className="mt-0.5 text-[13px] text-[#707072]">
-                    {[product.categoryTitle, product.collectionTitle].filter(Boolean).join(" · ")}
-                  </p>
-                  <p className="mt-2 text-[14px]">{product.price}</p>
-                </Link>
-              </article>
+                product={product}
+                look="rail"
+                badge={index < NEW_BADGE_COUNT ? NEW_BADGE_TEXT : undefined}
+              />
             ))}
           </div>
         )}
