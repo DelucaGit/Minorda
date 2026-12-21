@@ -35,6 +35,8 @@ The cart and favorites lookups are rate limited so that one visitor cannot use u
 
 When neither is set, the app does not read any address header at all. Every visitor then shares one bucket of 600 calls per minute per lookup, which protects the Shopify budget during a flood but does not single out one visitor. With one of them set, each visitor gets 60 calls per minute per lookup.
 
+- `SHOPIFY_CHECKOUT_HOSTS` is a comma-separated list of extra host names that the "Till kassan" button may send shoppers to, for example `minorda.se,checkout.minorda.se`. Before a checkout link from Shopify is shown, the app checks that it is an https address on exactly one of the allowed hosts: the host of `SHOPIFY_STOREFRONT_ENDPOINT`, plus the hosts listed here. Subdomains are not included automatically, so list every host the checkout can be on. If the shop has a primary domain in Shopify, its checkout links use that domain, so add it here; otherwise the link is rejected and the button falls back to the store's own checkout page instead of Shopify's. Leave it empty if checkout runs on the same host as the Storefront endpoint.
+
 To build against the public Shopify demo store, which is useful as a check that the GraphQL queries still work, opt in explicitly:
 
 ```bash
