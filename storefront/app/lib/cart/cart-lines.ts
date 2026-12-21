@@ -23,10 +23,16 @@ export function applyCartAction(lines: CartLine[], action: CartAction): CartLine
   }
 }
 
+export function canAddNewLine(lines: readonly { variantId: string }[], variantId: string): boolean {
+  if (lines.some((line) => line.variantId === variantId)) return true;
+  return lines.length < MAX_CART_LINES;
+}
+
 function addQuantity(lines: CartLine[], variantId: string, quantity: number): CartLine[] {
   const existing = lines.find((line) => line.variantId === variantId);
-  if (!existing) return setQuantity([...lines, { variantId, quantity: 0 }], variantId, quantity);
-  return setQuantity(lines, variantId, existing.quantity + quantity);
+  if (existing) return setQuantity(lines, variantId, existing.quantity + quantity);
+  if (!canAddNewLine(lines, variantId)) return lines;
+  return setQuantity([...lines, { variantId, quantity: 0 }], variantId, quantity);
 }
 
 function setQuantity(lines: CartLine[], variantId: string, quantity: number): CartLine[] {

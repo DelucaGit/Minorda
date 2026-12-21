@@ -4,7 +4,10 @@ import { useState } from "react";
 
 import { CART_UNAVAILABLE_TEXT, useCart } from "@/app/components/cart-provider";
 import { FavoriteButton } from "@/app/components/favorite-button";
+import { canAddNewLine, MAX_CART_LINES } from "@/app/lib/cart/cart-lines";
 import type { ProductVariant } from "@/app/lib/catalog";
+
+const CART_FULL_TEXT = `Varukorgen rymmer högst ${MAX_CART_LINES} olika varor. Ta bort något för att lägga till fler.`;
 
 function firstSellableVariantId(variants: ProductVariant[]): string {
   return (variants.find((variant) => variant.availableForSale) ?? variants[0])?.id ?? "";
@@ -21,7 +24,8 @@ export function ProductActions({
   const [variantId, setVariantId] = useState(() => firstSellableVariantId(variants));
   const [addedVariantId, setAddedVariantId] = useState<string | null>(null);
   const selectedVariant = variants.find((variant) => variant.id === variantId);
-  const canAdd = cart.available && selectedVariant?.availableForSale === true;
+  const cartIsFull = selectedVariant !== undefined && !canAddNewLine(cart.view.lines, selectedVariant.id);
+  const canAdd = cart.available && selectedVariant?.availableForSale === true && !cartIsFull;
   const addedVariant = variants.find((variant) => variant.id === addedVariantId);
 
   async function addSelectedVariant() {
@@ -62,14 +66,23 @@ export function ProductActions({
         <FavoriteButton handle={handle} />
       </div>
       <p className="text-sm text-[#707072]">
-        <ActionNote available={cart.available} addedSize={addedVariant?.title ?? null} />
+        <ActionNote available={cart.available} cartIsFull={cartIsFull} addedSize={addedVariant?.title ?? null} />
       </p>
     </div>
   );
 }
 
-function ActionNote({ available, addedSize }: { available: boolean; addedSize: string | null }) {
+function ActionNote({
+  available,
+  cartIsFull,
+  addedSize,
+}: {
+  available: boolean;
+  cartIsFull: boolean;
+  addedSize: string | null;
+}) {
   if (!available) return CART_UNAVAILABLE_TEXT;
+  if (cartIsFull) return CART_FULL_TEXT;
   if (addedSize) return `Lade till storlek ${addedSize} i varukorgen. Det här sparas bara i din webbläsare.`;
   return "Förhandsvisning. Betalning sker hos Shopify när butiken är kopplad.";
 }
