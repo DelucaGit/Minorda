@@ -72,7 +72,9 @@ export function createFavoritesStore(getStorage: () => FavoritesStorage) {
   }
 
   function toggle(handle: string) {
-    const next = toggleFavorite(getSnapshot(), handle);
+    const current = getSnapshot();
+    const next = toggleFavorite(current, handle);
+    if (next.length === current.length) return;
     if (!writeItem(getStorage, FAVORITES_STORAGE_KEY, JSON.stringify(next))) return;
     notify();
   }

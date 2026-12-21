@@ -1,28 +1,37 @@
+import type { StoreEnvironment } from "@/app/lib/store-source";
+
+export const CHECKOUT_HOSTS_VARIABLE = "SHOPIFY_CHECKOUT_HOSTS";
+
 const REQUIRED_PROTOCOL = "https:";
-const SHOPIFY_CHECKOUT_HOST_SUFFIX = ".myshopify.com";
+const HOST_LIST_SEPARATOR = ",";
 
 function parsedUrl(value: string | null | undefined): URL | null {
   if (!value || !URL.canParse(value)) return null;
   return new URL(value);
 }
 
-function isShopifyCheckoutHost(hostname: string): boolean {
-  return hostname.endsWith(SHOPIFY_CHECKOUT_HOST_SUFFIX);
+export function configuredCheckoutHosts(environment: StoreEnvironment = process.env): string[] {
+  const configured = environment[CHECKOUT_HOSTS_VARIABLE] ?? "";
+  return configured
+    .split(HOST_LIST_SEPARATOR)
+    .map((host) => host.trim().toLowerCase())
+    .filter((host) => host.length > 0);
 }
 
-function isStorefrontHost(hostname: string, storefrontEndpoint: string | null): boolean {
-  const endpoint = parsedUrl(storefrontEndpoint);
-  return endpoint !== null && endpoint.hostname === hostname;
+export function trustedCheckoutHosts(
+  storefrontEndpoint: string | null,
+  extraHosts: readonly string[],
+): Set<string> {
+  const endpointHost = parsedUrl(storefrontEndpoint)?.hostname;
+  return new Set(endpointHost ? [endpointHost, ...extraHosts] : extraHosts);
 }
 
 export function safeCheckoutUrl(
   candidate: string | null | undefined,
-  storefrontEndpoint: string | null,
+  trustedHosts: ReadonlySet<string>,
 ): string | null {
   const url = parsedUrl(candidate);
   if (!url || url.protocol !== REQUIRED_PROTOCOL) return null;
   if (url.username || url.password) return null;
-  const trusted =
-    isShopifyCheckoutHost(url.hostname) || isStorefrontHost(url.hostname, storefrontEndpoint);
-  return trusted ? url.href : null;
+  return trustedHosts.has(url.hostname) ? url.href : null;
 }

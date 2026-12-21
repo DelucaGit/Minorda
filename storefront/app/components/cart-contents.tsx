@@ -6,6 +6,7 @@ import { CART_UNAVAILABLE_TEXT, useCart } from "@/app/components/cart-provider";
 import { formatMoney } from "@/app/lib/catalog/money";
 import { MAX_LINE_QUANTITY } from "@/app/lib/cart/cart-lines";
 import type { CartViewLine } from "@/app/lib/cart/cart-view";
+import { productPath } from "@/app/lib/product-path";
 
 const LOCAL_CHECKOUT_PATH = "/checkout";
 
@@ -82,7 +83,7 @@ function CartBody() {
 
 function CartLineRow({ line }: { line: CartViewLine }) {
   const cart = useCart();
-  const productHref = `/products/${line.product.handle}`;
+  const productHref = productPath(line.product.handle);
 
   return (
     <li className="flex gap-4 py-4">

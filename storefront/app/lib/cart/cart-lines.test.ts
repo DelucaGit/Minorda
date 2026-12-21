@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyCartAction,
+  canAddNewLine,
+  MAX_CART_LINES,
   MAX_LINE_QUANTITY,
   MAX_VARIANT_ID_LENGTH,
   parseStoredLines,
@@ -87,6 +89,29 @@ describe("parseStoredLines", () => {
 describe("cart line bounds", () => {
   const PARSE_TIME_BUDGET_MS = 500;
   const HUGE_INPUT_SIZE = 50_000;
+
+  function fullCart(): { variantId: string; quantity: number }[] {
+    return Array.from({ length: MAX_CART_LINES }, (_, index) => ({ variantId: `v${index}`, quantity: 1 }));
+  }
+
+  it("addingANewVariantToAFullCartIsRefused", () => {
+    const lines = fullCart();
+    expect(applyCartAction(lines, { type: "add", variantId: "one-more", quantity: 1 })).toEqual(lines);
+    expect(canAddNewLine(lines, "one-more")).toBe(false);
+  });
+
+  it("increasingAnExistingLineInAFullCartStillWorksAndClamps", () => {
+    const lines = fullCart();
+    const increased = applyCartAction(lines, { type: "add", variantId: "v0", quantity: 500 });
+    expect(increased).toHaveLength(MAX_CART_LINES);
+    expect(increased[0]).toEqual({ variantId: "v0", quantity: MAX_LINE_QUANTITY });
+    expect(canAddNewLine(lines, "v0")).toBe(true);
+  });
+
+  it("addingANewVariantJustBelowTheLineCapWorks", () => {
+    const lines = fullCart().slice(1);
+    expect(applyCartAction(lines, { type: "add", variantId: "last", quantity: 1 })).toHaveLength(MAX_CART_LINES);
+  });
 
   it("addingBeyondTheQuantityCapClampsToTheCap", () => {
     const lines = [{ variantId: "v1", quantity: MAX_LINE_QUANTITY - 1 }];

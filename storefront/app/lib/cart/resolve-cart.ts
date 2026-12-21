@@ -3,7 +3,7 @@
 import { catalog } from "@/app/lib/catalog";
 import { MAX_CART_LINES, parseStoredLines } from "@/app/lib/cart/cart-lines";
 import { buildCartView, type CartView } from "@/app/lib/cart/cart-view";
-import { safeCheckoutUrl } from "@/app/lib/cart/checkout-url";
+import { configuredCheckoutHosts, safeCheckoutUrl, trustedCheckoutHosts } from "@/app/lib/cart/checkout-url";
 import { enforceActionRateLimit } from "@/app/lib/rate-limit/action-rate-limit";
 import { storeSource, storefrontEndpoint } from "@/app/lib/store-source";
 
@@ -12,12 +12,13 @@ function firstItemsWithinLineCap(input: unknown): unknown[] {
   return input.slice(0, MAX_CART_LINES);
 }
 
-function trustedStorefrontEndpoint(): string | null {
-  return storeSource() === "shopify" ? storefrontEndpoint() : null;
+function checkoutHostsForCurrentStore(): Set<string> {
+  if (storeSource() !== "shopify") return new Set();
+  return trustedCheckoutHosts(storefrontEndpoint(), configuredCheckoutHosts());
 }
 
 function withSafeCheckoutUrl(view: CartView): CartView {
-  return { ...view, checkoutUrl: safeCheckoutUrl(view.checkoutUrl, trustedStorefrontEndpoint()) };
+  return { ...view, checkoutUrl: safeCheckoutUrl(view.checkoutUrl, checkoutHostsForCurrentStore()) };
 }
 
 export async function resolveCart(lines: unknown): Promise<CartView> {

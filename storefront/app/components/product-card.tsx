@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FavoriteButton } from "@/app/components/favorite-button";
 import type { Product } from "@/app/lib/catalog";
 import { formatMoney } from "@/app/lib/catalog/money";
+import { productPath } from "@/app/lib/product-path";
 
 type CardStyle = {
   frameTag: "li" | "article";
@@ -105,7 +106,7 @@ export function ProductCard({
         plain={style.favoritePlain}
         className={FAVORITE_POSITION}
       />
-      <Link href={`/products/${product.handle}`} className="group block">
+      <Link href={productPath(product.handle)} className="group block">
         <div className={style.media}>
           <ProductImage product={product} className={style.image} />
           {badge ? <span className={BADGE_STYLE}>{badge}</span> : null}

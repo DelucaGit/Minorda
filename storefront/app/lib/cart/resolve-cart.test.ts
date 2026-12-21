@@ -21,6 +21,8 @@ vi.mock("@/app/lib/catalog", async (importOriginal) => {
   };
 });
 
+vi.stubEnv("TRUSTED_PROXY_COUNT", "1");
+
 const { resolveCart } = await import("@/app/lib/cart/resolve-cart");
 const { ACTION_CALLS_PER_WINDOW, RateLimitedError } = await import("@/app/lib/rate-limit/action-rate-limit");
 const { resolveFavorites } = await import("@/app/lib/favorites/resolve-favorites");
