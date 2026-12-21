@@ -22,10 +22,11 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 ## Configuration
 
-The store reads two server-only environment variables. Copy `.env.example` to `.env.local` and fill them in; `.env.local` is ignored by git.
+The store reads three server-only environment variables. Copy `.env.example` to `.env.local` and fill them in; `.env.local` is ignored by git.
 
 - `STORE_SOURCE` chooses the catalog: `preview` uses the built-in preview products, `shopify` uses a Shopify Storefront API. When it is unset, `next dev` uses `preview` and `next build` / `next start` use `shopify`.
 - `SHOPIFY_STOREFRONT_ENDPOINT` is the Storefront API GraphQL URL of the shop to sell from. It is required whenever the source is `shopify`. There is no default: if it is missing, the first page that reads the catalog throws, so `npm run build` and the production server fail with a message naming the variable instead of quietly showing another shop's products.
+- `SHOPIFY_STOREFRONT_PRIVATE_TOKEN` is optional. When it is set, every Storefront API request sends it in the `Shopify-Storefront-Private-Token` header. Use a private Storefront token from the Headless channel, never an Admin API token, and never put it under a `NEXT_PUBLIC_` name: only server code reads it, so it stays out of the browser bundle. Leave it empty for the public demo store.
 
 To build against the public Shopify demo store, which is useful as a check that the GraphQL queries still work, opt in explicitly:
 

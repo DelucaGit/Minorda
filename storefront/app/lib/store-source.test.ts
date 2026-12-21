@@ -4,6 +4,7 @@ import {
   StorefrontEndpointError,
   storeSource,
   storefrontEndpoint,
+  storefrontPrivateToken,
 } from "@/app/lib/store-source";
 
 const SHOP_ENDPOINT = "https://shop.example.com/api/2026-10/graphql.json";
@@ -59,5 +60,24 @@ describe("storefrontEndpoint", () => {
     expect(() =>
       storefrontEndpoint({ SHOPIFY_STOREFRONT_ENDPOINT: "not a url" }),
     ).toThrow(/must be an https URL/);
+  });
+});
+
+describe("storefrontPrivateToken", () => {
+  it("returnsTheConfiguredTokenTrimmed", () => {
+    expect(storefrontPrivateToken({ SHOPIFY_STOREFRONT_PRIVATE_TOKEN: "  shpat_test  " })).toBe(
+      "shpat_test",
+    );
+  });
+
+  it("isNullWhenTheTokenIsMissingOrBlank", () => {
+    expect(storefrontPrivateToken({})).toBeNull();
+    expect(storefrontPrivateToken({ SHOPIFY_STOREFRONT_PRIVATE_TOKEN: "   " })).toBeNull();
+  });
+
+  it("neverReadsATokenFromAPublicVariable", () => {
+    expect(
+      storefrontPrivateToken({ NEXT_PUBLIC_SHOPIFY_STOREFRONT_PRIVATE_TOKEN: "leaked" }),
+    ).toBeNull();
   });
 });

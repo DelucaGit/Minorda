@@ -12,7 +12,11 @@ const FEATURED_COUNT = 10;
 const COLLECTION_PRODUCT_COUNT = 50;
 const ALL_PRODUCT_COUNT = 50;
 const SEARCH_RESULT_COUNT = 12;
-const DEFAULT_CURRENCY_CODE = "USD";
+const DEFAULT_CURRENCY_CODE = "SEK";
+export const STOREFRONT_COUNTRY_CODE = "SE";
+const IN_COUNTRY_CONTEXT = `@inContext(country: ${STOREFRONT_COUNTRY_CODE})`;
+const SHOPIFY_VARIANT_ID_PATTERN = /^gid:\/\/shopify\/ProductVariant\/\d+$/;
+export const PRIVATE_TOKEN_HEADER = "Shopify-Storefront-Private-Token";
 const CATALOG_REVALIDATE_SECONDS = 3600;
 export const STOREFRONT_TIMEOUT_MS = 5000;
 
@@ -31,6 +35,7 @@ export type FetchJson = (
 
 export type FetchStorefrontOptions = {
   timeoutMs?: number;
+  privateToken?: string | null;
 };
 
 export type ShopifySourceOptions = {
@@ -95,11 +100,11 @@ const PRODUCT_FIELDS = `
   variants(first: 50) { nodes { ${VARIANT_FIELDS} } }
 `;
 
-const PRODUCTS_QUERY = `query Products($first: Int!) {
+const PRODUCTS_QUERY = `query Products($first: Int!) ${IN_COUNTRY_CONTEXT} {
   products(first: $first) { nodes { ${PRODUCT_FIELDS} } }
 }`;
 
-const COLLECTION_PRODUCTS_QUERY = `query CollectionProducts($handle: String!, $first: Int!) {
+const COLLECTION_PRODUCTS_QUERY = `query CollectionProducts($handle: String!, $first: Int!) ${IN_COUNTRY_CONTEXT} {
   collection(handle: $handle) {
     products(first: $first) { nodes { ${PRODUCT_FIELDS} } }
   }
@@ -126,7 +131,7 @@ function productsByHandlesQuery(count: number): string {
         `${productAlias(index)}: product(handle: $${handleVariable(index)}) { ...ProductFields }`,
     )
     .join("\n  ");
-  return `query ProductsByHandles(${variableDefinitions}) {
+  return `query ProductsByHandles(${variableDefinitions}) ${IN_COUNTRY_CONTEXT} {
   ${productFields}
 }
 ${PRODUCT_FRAGMENT}`;
@@ -136,15 +141,15 @@ function productsByHandlesVariables(handles: string[]): Record<string, string> {
   return Object.fromEntries(handles.map((handle, index) => [handleVariable(index), handle]));
 }
 
-const PRODUCT_QUERY = `query Product($handle: String!) {
+const PRODUCT_QUERY = `query Product($handle: String!) ${IN_COUNTRY_CONTEXT} {
   product(handle: $handle) { ${PRODUCT_FIELDS} }
 }`;
 
-const SEARCH_QUERY = `query SearchProducts($query: String!, $first: Int!) {
+const SEARCH_QUERY = `query SearchProducts($query: String!, $first: Int!) ${IN_COUNTRY_CONTEXT} {
   products(first: $first, query: $query) { nodes { ${PRODUCT_FIELDS} } }
 }`;
 
-const VARIANTS_QUERY = `query Variants($ids: [ID!]!) {
+const VARIANTS_QUERY = `query Variants($ids: [ID!]!) ${IN_COUNTRY_CONTEXT} {
   nodes(ids: $ids) {
     ... on ProductVariant {
       ${VARIANT_FIELDS}
@@ -167,16 +172,26 @@ function unreachableReason(error: unknown, timeoutMs: number): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function storefrontHeaders(privateToken: string | null): Record<string, string> {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (privateToken) headers[PRIVATE_TOKEN_HEADER] = privateToken;
+  return headers;
+}
+
+export function isShopifyVariantId(id: string): boolean {
+  return SHOPIFY_VARIANT_ID_PATTERN.test(id);
+}
+
 export async function fetchStorefrontJson(
   endpoint: string,
   { query, variables, cachePolicy = "shared" }: GraphQLRequest,
-  { timeoutMs = STOREFRONT_TIMEOUT_MS }: FetchStorefrontOptions = {},
+  { timeoutMs = STOREFRONT_TIMEOUT_MS, privateToken = null }: FetchStorefrontOptions = {},
 ): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(endpoint, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: storefrontHeaders(privateToken),
       body: JSON.stringify({ query, variables }),
       signal: AbortSignal.timeout(timeoutMs),
       ...cacheOptions(cachePolicy),
@@ -312,8 +327,9 @@ export function createShopifySource({
       return toProducts(data.products);
     },
     async variantsById(ids): Promise<VariantMatch[]> {
-      if (ids.length === 0) return [];
-      const data = await request(VARIANTS_QUERY, { ids }, "per-visitor");
+      const wellFormedIds = ids.filter(isShopifyVariantId);
+      if (wellFormedIds.length === 0) return [];
+      const data = await request(VARIANTS_QUERY, { ids: wellFormedIds }, "per-visitor");
       return (data.nodes ?? []).filter(isVariantWithProduct).map((node) => ({
         variant: toVariant(node),
         product: toProduct(node.product, currencyCode),
